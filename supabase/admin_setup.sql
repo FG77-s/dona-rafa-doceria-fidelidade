@@ -1,16 +1,13 @@
--- Executar no SQL Editor do Supabase Dashboard (projeto bhxopyenvzenwurnyekc)
--- Passo 1: Criar usuário no Supabase Auth (via Dashboard > Authentication > Users > Add user)
---   Email: <seu-email-admin>
---   Senha: <sua-senha-forte>
---   Anote o UUID gerado
+-- Executar no Supabase Dashboard > SQL Editor
+-- Projeto: bhxopyenvzenwurnyekc (Cartao Fidelidade, production)
 
--- Passo 2: Inserir na tabela administrators (substitua <uuid-do-usuario> pelo UUID do passo 1)
+-- Substitua <UUID-DO-USUARIO> pelo UUID que você anotou no Authentication > Users
 INSERT INTO public.administrators (id, email, role, active)
-VALUES ('<uuid-do-usuario>', '<seu-email-admin>', 'owner', true)
+VALUES ('<UUID-DO-USUARIO>', 'admin@dona-rafa.com.br', 'owner', true)
 ON CONFLICT (id) DO UPDATE SET
   email = EXCLUDED.email,
   role = EXCLUDED.role,
   active = EXCLUDED.active;
 
--- Verificação
-SELECT id, email, role, active FROM public.administrators;
+-- Verificação: confirme que o admin aparece na lista
+SELECT id, email, role, active, created_at FROM public.administrators ORDER BY created_at DESC;
