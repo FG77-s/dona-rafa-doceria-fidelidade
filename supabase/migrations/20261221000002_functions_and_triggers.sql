@@ -14,6 +14,9 @@ declare
 begin
   v := nullif(current_setting('request.jwt.claim.sub', true), '');
   if v is null then
+    v := auth.uid()::text;
+  end if;
+  if v is null then
     v := nullif(current_setting('app.actor_id', true), '');
   end if;
   if v is null then

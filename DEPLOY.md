@@ -80,15 +80,20 @@ Isso aplica as 5 migrations na ordem:
 
 ## 6. Criar o administrador no banco de produção
 
-Após o `db push`, execute no SQL Editor do Dashboard:
+Após o `db push`, siga estes dois passos:
+
+**Passo A — criar o usuário no Supabase Auth**
+No Dashboard Supabase > Authentication > Users, clique em "Add user" e cadastre o e-mail e senha do administrador. Anote o `id` (UUID) gerado.
+
+**Passo B — inserir na tabela `administrators`**
+No SQL Editor do Dashboard, execute:
 
 ```sql
--- Criar o admin via Auth (no dashboard) ou diretamente na tabela administrators
-INSERT INTO public.administrators (email, password_hash)
-VALUES ('<admin-email>', '<senha-hash-gerado-no-banco>');
+INSERT INTO public.administrators (id, email, role, active)
+VALUES ('<id-do-usuario-auth>', '<admin-email>', 'owner', true);
 ```
 
-Ou use o endpoint de login admin (`/login` no frontend) com credenciais do `.env`.
+Nunca use a coluna `password_hash` — ela não existe na tabela `administrators`. A senha é gerenciada exclusivamente pelo Supabase Auth.
 
 ## 7. Deploy das Edge Functions
 

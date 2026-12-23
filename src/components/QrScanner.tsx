@@ -7,6 +7,7 @@ export type QrScannerProps = {
 
 export default function QrScanner({ onScan, disabled }: QrScannerProps) {
   const [isScanning, setIsScanning] = useState(false);
+  const [videoReady, setVideoReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -40,6 +41,7 @@ export default function QrScanner({ onScan, disabled }: QrScannerProps) {
       const video = videoRef.current;
       if (!video) return;
       video.srcObject = stream;
+      video.addEventListener('loadeddata', () => setVideoReady(true), { once: true });
       await video.play();
       setIsScanning(true);
     } catch (err) {
@@ -56,7 +58,7 @@ export default function QrScanner({ onScan, disabled }: QrScannerProps) {
   );
 
   useEffect(() => {
-    if (!isScanning || !videoRef.current) return;
+    if (!isScanning || !videoReady || !videoRef.current) return;
 
     const video = videoRef.current;
 
