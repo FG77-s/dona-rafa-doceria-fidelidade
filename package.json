@@ -11,7 +11,10 @@
     "format": "prettier --write .",
     "test": "vitest run",
     "db:validate": "node scripts/validate-db.mjs",
-    "encryption:setup": "node scripts/setup-encryption-key.mjs"
+    "encryption:setup": "node scripts/setup-encryption-key.mjs",
+    "wallet:logo": ".venv-img/bin/python scripts/make-wallet-logo.py",
+    "wallet:diag": "node scripts/wallet-diag.mjs",
+    "wallet:assets": "supabase storage cp public/wallet/logo-660.png ss:///wallet-assets/logo-660.png --linked --experimental --content-type image/png --cache-control \"public, max-age=31536000\" --yes && supabase storage cp public/wallet/hero-1800x600.png ss:///wallet-assets/hero-1800x600.png --linked --experimental --content-type image/png --yes && supabase storage cp public/wallet/banner-1032x336.png ss:///wallet-assets/banner-1032x336.png --linked --experimental --content-type image/png --yes"
   },
   "keywords": [],
   "author": "",

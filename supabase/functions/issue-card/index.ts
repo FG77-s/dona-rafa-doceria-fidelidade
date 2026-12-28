@@ -28,51 +28,133 @@ function checkRateLimit(ip: string): { ok: boolean; remaining: number } {
   return { ok: true, remaining: MAX_REQUESTS - entry.count };
 }
 
-function buildGooglePayload(cardId: string, cardNumber: string, qrToken: string, customerName: string) {
+// ---------------------------------------------------------------------------
+// Assinatura JWT RS256 com a chave da service account (WebCrypto do Deno).
+// O JWT de "Save to Google Wallet" tem formato próprio:
+//   { iss, aud: "google", typ: "savetowallet", origins: [...], payload: {...} }
+// e é assinado com a private_key RSA da service account em PEM PKCS#8.
+// ---------------------------------------------------------------------------
+
+function pemToPkcs8(pem: string): ArrayBuffer {
+  const b64 = pem
+    .replace(/\\r/g, '')
+    .replace(/-----BEGIN [^-]+-----/g, '')
+    .replace(/-----END [^-]+-----/g, '')
+    .replace(/\s+/g, '');
+  const raw = atob(b64);
+  const buf = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i++) buf[i] = raw.charCodeAt(i);
+  return buf.buffer;
+}
+
+function b64urlBytes(bytes: Uint8Array): string {
+  let s = '';
+  for (const b of bytes) s += String.fromCharCode(b);
+  return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function b64urlJson(obj: unknown): string {
+  return b64urlBytes(new TextEncoder().encode(JSON.stringify(obj)));
+}
+
+async function signWalletJwt(payload: Record<string, unknown>, origins: string[]): Promise<string> {
+  const saEmail = Deno.env.get('GOOGLE_SERVICE_ACCOUNT_EMAIL') ?? '';
+  const pemRaw = Deno.env.get('GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY') ?? '';
+  if (!saEmail || !pemRaw) {
+    throw new Error('GOOGLE_SERVICE_ACCOUNT_EMAIL/PRIVATE_KEY ausentes no servidor');
+  }
+  // o secret costuma chegar com \n literais; normaliza quebras de linha
+  const pem = pemRaw.replace(/\\n/g, '\n').replace(/\\r/g, '');
+
+  const key = await crypto.subtle.importKey(
+    'pkcs8',
+    pemToPkcs8(pem),
+    { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' },
+    false,
+    ['sign'],
+  );
+
+  const now = Math.floor(Date.now() / 1000);
+  const header = { alg: 'RS256', typ: 'JWT' };
+  const claims = {
+    iss: saEmail,
+    aud: 'google',
+    typ: 'savetowallet',
+    iat: now,
+    origins,
+    payload,
+  };
+
+  const unsigned = `${b64urlJson(header)}.${b64urlJson(claims)}`;
+  const sig = await crypto.subtle.sign(
+    'RSASSA-PKCS1-v1_5',
+    key,
+    new TextEncoder().encode(unsigned),
+  );
+  return `${unsigned}.${b64urlBytes(new Uint8Array(sig))}`;
+}
+
+async function buildGooglePayload(
+  cardId: string,
+  cardNumber: string,
+  qrToken: string,
+  customerName: string,
+  pointsBalance: number,
+  origins: string[],
+) {
   const issuerId = Deno.env.get('GOOGLE_WALLET_ISSUER_ID') ?? '';
   const classId = Deno.env.get('GOOGLE_WALLET_CLASS_ID') ?? '';
   if (!issuerId || !classId) {
     throw new Error('configuração do Google Wallet ausente no servidor');
   }
+  // o ID do objeto precisa carregar o prefixo do issuer: <issuerId>.<suffix>
+  const objectId = `${issuerId}.loyalty-object-${cardId}`;
+  const loyaltyObject = {
+    id: objectId,
+    classId,
+    state: 'ACTIVE',
+    accountId: cardNumber,
+    accountName: customerName,
+    loyaltyPoints: {
+      label: 'Pontos',
+      balance: { string: String(pointsBalance) },
+    },
+    textModulesData: [
+      {
+        header: 'Cartão de fidelidade',
+        body: `Número: ${cardNumber}`,
+      },
+      {
+        header: 'Saldo',
+        body: `${pointsBalance} pontos`,
+      },
+    ],
+    linksModuleData: {
+      uris: [
+        {
+          uri: `donarafa://card/${qrToken}`,
+          description: 'Abrir cartão no app',
+        },
+      ],
+    },
+    barcode: {
+      type: 'QR_CODE',
+      value: qrToken,
+      alternateText: qrToken,
+    },
+    hexBackgroundColor: '#7B3F1D',
+  };
+
+  // JWT de "Adicionar ao Google Wallet" — assinado aqui, nunca no navegador.
+  const jwt = await signWalletJwt({ loyaltyObjects: [loyaltyObject] }, origins);
+
   return {
     issuerId,
     classId,
-    objectId: `loyalty-object-${cardId}`,
-    loyaltyObject: {
-      id: `loyalty-object-${cardId}`,
-      classId,
-      state: 'ACTIVE',
-      hero: {
-        localizedTitle: {
-          defaultValue: { language: 'pt-BR', value: 'Dona Rafa Doceria' },
-        },
-      },
-      textModulesData: [
-        {
-          header: 'Cartão de fidelidade',
-          body: `Número: ${cardNumber}`,
-        },
-        {
-          header: 'QR Code',
-          body: qrToken,
-        },
-      ],
-      linksModuleData: {
-        uris: [
-          {
-            uri: `donarafa://card/${qrToken}`,
-            description: 'Abrir cartão no app',
-          },
-        ],
-      },
-      barcode: {
-        type: 'QR_CODE',
-        value: qrToken,
-        alternateText: qrToken,
-      },
-      accountId: customerName,
-      accountName: customerName,
-    },
+    objectId,
+    loyaltyObject,
+    saveUrl: `https://pay.google.com/gp/v/save/${jwt}`,
+    jwt,
   };
 }
 
@@ -177,8 +259,9 @@ Deno.serve(async (req) => {
     auth: { persistSession: false },
   });
 
-  // Obter dados do cartão do cliente via RPC admin_issue_card (idempotente)
-  const { data: cardData, error: cardError } = await supabase.rpc('admin_issue_card', {
+  // Emitir/recuperar o cartão via RPC exclusiva da service_role
+  // (admin_issue_card exige JWT de usuário admin; a Edge Function roda como serviço)
+  const { data: cardData, error: cardError } = await supabase.rpc('wallet_issue_card', {
     p_customer_id: customer_id,
   });
 
@@ -193,19 +276,31 @@ Deno.serve(async (req) => {
   const cardNumber = cardData.card_number as string;
   const qrToken = cardData.qr_token as string;
 
-  // Buscar nome do cliente para preencher o cartão
+  // Nome e saldo de pontos do cliente numa consulta só
   const { data: customerData } = await supabase
     .from('customers')
-    .select('full_name')
+    .select('full_name, points_balance')
     .eq('id', customer_id)
     .single();
 
-  const customerName = (customerData as { full_name?: string } | null)?.full_name ?? 'Cliente';
+  const cust = (customerData ?? {}) as { full_name?: string; points_balance?: number };
+  const customerName = cust.full_name ?? 'Cliente';
+  const pointsBalance = typeof cust.points_balance === 'number' ? cust.points_balance : 0;
+
+  // origins que podem embutir o JWT (o Google rejeita domínio não listado)
+  const allowedOrigins = (Deno.env.get('ALLOWED_ORIGINS') ?? '')
+    .split(',')
+    .map((o) => o.trim())
+    .filter(Boolean);
+  const requestOrigin = req.headers.get('origin') ?? '';
+  const origins = allowedOrigins.length > 0
+    ? allowedOrigins
+    : (requestOrigin ? [requestOrigin] : ['https://donarafadoceria.com.br']);
 
   let result;
   try {
     if (platform === 'google') {
-      result = buildGooglePayload(cardId, cardNumber, qrToken, customerName);
+      result = await buildGooglePayload(cardId, cardNumber, qrToken, customerName, pointsBalance, origins);
     } else {
       result = buildApplePayload(cardId, cardNumber, qrToken, customerName);
     }

@@ -6,3 +6,7 @@ dist/
 .DS_Store
 *.log
 .vercel
+
+# credenciais Google (nunca commitar)
+google-sa.json
+*.json.bak
