@@ -469,10 +469,11 @@ export default function AdminPage() {
               <button
                 className="btn"
                 type="button"
-                disabled={!!walletResult}
+                disabled
+                title="Emissão Apple Wallet pausada até o certificado da Apple ser configurado"
                 onClick={() => handleIssueWalletPass('apple')}
               >
-                Emitir Apple Wallet
+                Emitir Apple Wallet (em breve)
               </button>
               <button
                 className="btn ghost"

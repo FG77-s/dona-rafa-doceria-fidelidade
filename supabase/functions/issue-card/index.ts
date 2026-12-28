@@ -204,18 +204,39 @@ function buildApplePayload(cardId: string, cardNumber: string, qrToken: string, 
   };
 }
 
-function corsHeaders(req: Request): Record<string, string> {
-  const allowed = (Deno.env.get('ALLOWED_ORIGINS') ?? '')
+/**
+ * Lista de origens confiáveis — fonte única de verdade.
+ *
+ * Alimenta tanto o header CORS quanto o claim `origins` do JWT `savetowallet`
+ * (o Google rejeita o save se a origem não estiver no token). Manter uma
+ * segunda leitura de ALLOWED_ORIGINS em outro ponto foi o bug original: CORS e
+ * JWT podiam discordar.
+ *
+ * Vazio = modo permissivo (reflete o Origin da requisição). Serve para
+ * desenvolvimento; em produção ALLOWED_ORIGINS deve estar preenchido.
+ */
+function allowedOrigins(): string[] {
+  return (Deno.env.get('ALLOWED_ORIGINS') ?? '')
     .split(',')
-    .map((o) => o.trim())
+    .map((o) => o.trim().replace(/\/+$/, ''))
     .filter(Boolean);
-  const origin = req.headers.get('origin') ?? '';
-  const allowOrigin = allowed.length === 0
-    ? (origin || '*')
-    : (allowed.includes(origin) ? origin : allowed[0]);
+}
 
+function resolveOrigin(req: Request): string {
+  const allowed = allowedOrigins();
+  const requestOrigin = (req.headers.get('origin') ?? '').replace(/\/+$/, '');
+
+  if (allowed.length === 0) return requestOrigin || '*';
+  if (requestOrigin && allowed.includes(requestOrigin)) return requestOrigin;
+  // Origem desconhecida: devolve a primeira da lista. O navegador vai bloquear
+  // a leitura da resposta (comportamento correto), mas o preflight e o erro
+  // continuam legíveis no console — melhor que um '*' silencioso.
+  return allowed[0];
+}
+
+function corsHeaders(req: Request): Record<string, string> {
   return {
-    'Access-Control-Allow-Origin': allowOrigin,
+    'Access-Control-Allow-Origin': resolveOrigin(req),
     'Access-Control-Allow-Methods': 'POST, OPTIONS',
     'Access-Control-Allow-Headers': 'content-type, authorization, apikey, x-client-info',
     'Access-Control-Max-Age': '86400',
@@ -292,17 +313,14 @@ Deno.serve(async (req) => {
   const customerName = cust.full_name ?? 'Cliente';
   const pointsBalance = typeof cust.points_balance === 'number' ? cust.points_balance : 0;
 
-  // origins que podem embutir o JWT (o Google rejeita domínio não listado)
-  const allowedOrigins = (Deno.env.get('ALLOWED_ORIGINS') ?? '')
-    .split(',')
-    .map((o) => o.trim())
-    .filter(Boolean);
-  const requestOrigin = req.headers.get('origin') ?? '';
-  const origins = allowedOrigins.length > 0
-    ? allowedOrigins
+  // origins do JWT — mesma fonte de verdade do header CORS
+  const configured = allowedOrigins();
+  const requestOrigin = (req.headers.get('origin') ?? '').replace(/\/+$/, '');
+  const origins = configured.length > 0
+    ? configured
     : (requestOrigin ? [requestOrigin] : ['https://donarafadoceria.com.br']);
 
-  let result: { objectId?: string; saveUrl?: string } & Record<string, unknown>;
+  let result: { objectId?: string; saveUrl?: string } & Record<string, unknown> = {};
   let saveUrl: string | null = null;
   try {
     if (platform === 'google') {
@@ -312,7 +330,27 @@ Deno.serve(async (req) => {
       result = google;
       saveUrl = google.saveUrl ?? null;
     } else {
-      result = buildApplePayload(cardId, cardNumber, qrToken, customerName);
+      // Apple permanece estruturado, mas pausado: sem certificado configurado,
+      // a emissão é "skipped" (200) e não um erro 500 — o front não foi feito
+      // para tratar falha de plataforma como falha de requisição.
+      try {
+        result = buildApplePayload(cardId, cardNumber, qrToken, customerName);
+      } catch (appleErr) {
+        if (!(appleErr instanceof Error) || !/Apple Wallet ausente/.test(appleErr.message)) {
+          throw appleErr;
+        }
+        return json({
+          card_id: cardId,
+          card_number: cardNumber,
+          qr_token: qrToken,
+          platform,
+          save_url: null,
+          external_id: null,
+          status: 'skipped',
+          message: 'Apple Wallet ainda não configurado (certificado pendente).',
+          payload: null,
+        });
+      }
     }
   } catch (err) {
     return json(
