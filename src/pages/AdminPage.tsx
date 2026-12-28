@@ -185,7 +185,10 @@ export default function AdminPage() {
       return;
     }
     try {
-      const res = await issueWalletPass({ cardId: customer.card.id, platform });
+      const res = await issueWalletPass({
+        customerId: customer.id,
+        platform,
+      });
       setWalletResult(res);
     } catch (err) {
       setError(

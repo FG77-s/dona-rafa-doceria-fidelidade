@@ -192,14 +192,80 @@ export type WalletIssueResult = {
   message: string;
 };
 
+/**
+ * Emite o cartão na carteira digital.
+ *
+ * Fluxo: a Edge Function `issue-card` roda como service_role, resolve o cartão
+ * (RPC `wallet_issue_card`) e assina o JWT `savetowallet` com a chave privada da
+ * service account. A chave nunca chega ao navegador — o front só recebe a
+ * `save_url` pronta para o botão "Adicionar à carteira".
+ *
+ * Depois de obter a URL, o pass é registrado em `wallet_passes` pela RPC
+ * `admin_issue_wallet_pass` (essa sim exige JWT de admin, e o front tem).
+ */
 export async function issueWalletPass(params: {
-  cardId: string;
+  customerId: string;
   platform: 'google' | 'apple';
 }): Promise<WalletIssueResult> {
-  const { data, error } = await getSupabase().rpc('admin_issue_wallet_pass', {
-    p_card_id: params.cardId,
-    p_platform: params.platform,
+  const supabase = getSupabase();
+
+  const { data, error } = await supabase.functions.invoke('issue-card', {
+    body: { customer_id: params.customerId, platform: params.platform },
   });
-  if (error) throw new ApiError(translateDbError(error.message, error.code), error.code);
-  return data as WalletIssueResult;
+
+  if (error) {
+    throw new ApiError(translateFunctionError(error), 'functions_error');
+  }
+
+  const issued = (data ?? {}) as {
+    card_id?: string;
+    save_url?: string | null;
+    external_id?: string | null;
+    status?: string;
+    message?: string;
+    error?: string;
+  };
+
+  if (issued.error) {
+    throw new ApiError(translateDbError(issued.error));
+  }
+
+  const saveUrl = issued.save_url ?? null;
+  const externalId = issued.external_id ?? null;
+
+  // Registro do pass (não bloqueia a entrega da URL se falhar)
+  if (issued.card_id) {
+    const { error: passError } = await supabase.rpc('admin_issue_wallet_pass', {
+      p_card_id: issued.card_id,
+      p_platform: params.platform,
+      p_external_id: externalId,
+    });
+    if (passError && import.meta.env.DEV) {
+      console.warn('[wallet] falha ao registrar pass:', passError.message);
+    }
+  }
+
+  return {
+    platform: params.platform,
+    status: saveUrl ? 'issued' : 'skipped',
+    external_id: externalId,
+    save_url: saveUrl,
+    message:
+      issued.message ??
+      (saveUrl
+        ? 'Cartão pronto para adicionar à carteira.'
+        : 'Carteira ainda não configurada para emissão.'),
+  };
+}
+
+function translateFunctionError(error: unknown): string {
+  const message =
+    typeof error === 'object' && error !== null && 'message' in error
+      ? String((error as { message: unknown }).message)
+      : String(error);
+  if (/rate limit|429/i.test(message)) return 'Muitas tentativas. Aguarde um instante.';
+  if (/configuração do servidor ausente/i.test(message)) {
+    return 'Emissão de carteira não configurada no servidor.';
+  }
+  return translateDbError(message);
 }

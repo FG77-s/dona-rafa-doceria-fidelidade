@@ -164,13 +164,15 @@ function buildApplePayload(cardId: string, cardNumber: string, qrToken: string, 
   if (!passTypeId || !teamId) {
     throw new Error('configuração do Apple Wallet ausente no servidor');
   }
+  // O .pkpass é assinado com o certificado da Apple e só pode ser empacotado no
+  // servidor; até o certificado existir, devolvemos o payload + serial para o
+  // front, sem saveUrl (nada para "adicionar à carteira" ainda).
   return {
+    objectId: `card-${cardId}`,
     passTypeIdentifier: passTypeId,
     teamIdentifier: teamId,
     serialNumber: `card-${cardId}`,
     formatVersion: 1,
-    passTypeIdentifier: passTypeId,
-    teamIdentifier: teamId,
     organizationName: 'Dona Rafa Doceria',
     description: 'Cartão de fidelidade',
     logoText: 'Dona Rafa',
@@ -202,57 +204,63 @@ function buildApplePayload(cardId: string, cardNumber: string, qrToken: string, 
   };
 }
 
+function corsHeaders(req: Request): Record<string, string> {
+  const allowed = (Deno.env.get('ALLOWED_ORIGINS') ?? '')
+    .split(',')
+    .map((o) => o.trim())
+    .filter(Boolean);
+  const origin = req.headers.get('origin') ?? '';
+  const allowOrigin = allowed.length === 0
+    ? (origin || '*')
+    : (allowed.includes(origin) ? origin : allowed[0]);
+
+  return {
+    'Access-Control-Allow-Origin': allowOrigin,
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    'Access-Control-Allow-Headers': 'content-type, authorization, apikey, x-client-info',
+    'Access-Control-Max-Age': '86400',
+    Vary: 'Origin',
+  };
+}
+
 Deno.serve(async (req) => {
+  const cors = corsHeaders(req);
+
   // CORS preflight
   if (req.method === 'OPTIONS') {
-    return new Response('ok', {
-      headers: {
-        'Access-Control-Allow-Origin': '*',
-        'Access-Control-Allow-Methods': 'POST, OPTIONS',
-        'Access-Control-Allow-Headers': 'content-type, authorization, apikey',
-      },
-    });
+    return new Response('ok', { headers: cors });
   }
 
-  if (req.method !== 'POST') {
-    return new Response(JSON.stringify({ error: 'método não permitido' }), {
-      status: 405,
-      headers: { 'content-type': 'application/json' },
+  const json = (body: unknown, status = 200) =>
+    new Response(JSON.stringify(body), {
+      status,
+      headers: { 'content-type': 'application/json', ...cors },
     });
+
+  if (req.method !== 'POST') {
+    return json({ error: 'método não permitido' }, 405);
   }
 
   const ip = req.headers.get('x-forwarded-for') ?? 'unknown';
   const limit = checkRateLimit(ip);
   if (!limit.ok) {
-    return new Response(JSON.stringify({ error: 'limite de requisições excedido' }), {
-      status: 429,
-      headers: { 'content-type': 'application/json' },
-    });
+    return json({ error: 'limite de requisições excedido' }, 429);
   }
 
   if (!SUPABASE_URL || !SERVICE_ROLE_KEY) {
-    return new Response(JSON.stringify({ error: 'configuração do servidor ausente' }), {
-      status: 500,
-      headers: { 'content-type': 'application/json' },
-    });
+    return json({ error: 'configuração do servidor ausente' }, 500);
   }
 
   let body: { customer_id: string; platform: 'google' | 'apple' };
   try {
     body = await req.json();
   } catch {
-    return new Response(JSON.stringify({ error: 'corpo da requisição inválido' }), {
-      status: 400,
-      headers: { 'content-type': 'application/json' },
-    });
+    return json({ error: 'corpo da requisição inválido' }, 400);
   }
 
   const { customer_id, platform } = body;
   if (!customer_id || !platform) {
-    return new Response(JSON.stringify({ error: 'customer_id e platform obrigatórios' }), {
-      status: 400,
-      headers: { 'content-type': 'application/json' },
-    });
+    return json({ error: 'customer_id e platform obrigatórios' }, 400);
   }
 
   const supabase = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, {
@@ -266,10 +274,7 @@ Deno.serve(async (req) => {
   });
 
   if (cardError) {
-    return new Response(JSON.stringify({ error: cardError.message }), {
-      status: 400,
-      headers: { 'content-type': 'application/json' },
-    });
+    return json({ error: cardError.message }, 400);
   }
 
   const cardId = cardData.card_id as string;
@@ -297,28 +302,37 @@ Deno.serve(async (req) => {
     ? allowedOrigins
     : (requestOrigin ? [requestOrigin] : ['https://donarafadoceria.com.br']);
 
-  let result;
+  let result: { objectId?: string; saveUrl?: string } & Record<string, unknown>;
+  let saveUrl: string | null = null;
   try {
     if (platform === 'google') {
-      result = await buildGooglePayload(cardId, cardNumber, qrToken, customerName, pointsBalance, origins);
+      const google = await buildGooglePayload(
+        cardId, cardNumber, qrToken, customerName, pointsBalance, origins,
+      );
+      result = google;
+      saveUrl = google.saveUrl ?? null;
     } else {
       result = buildApplePayload(cardId, cardNumber, qrToken, customerName);
     }
   } catch (err) {
-    return new Response(
-      JSON.stringify({ error: err instanceof Error ? err.message : 'erro ao montar payload' }),
-      { status: 500, headers: { 'content-type': 'application/json' } },
+    return json(
+      { error: err instanceof Error ? err.message : 'erro ao montar payload' },
+      500,
     );
   }
 
-  return new Response(
-    JSON.stringify({
-      card_id: cardId,
-      card_number: cardNumber,
-      qr_token: qrToken,
-      platform,
-      payload: result,
-    }),
-    { status: 200, headers: { 'content-type': 'application/json' } },
-  );
+  return json({
+    card_id: cardId,
+    card_number: cardNumber,
+    qr_token: qrToken,
+    platform,
+    // Nível superior para o front consumir direto (mesmo nome da RPC/API)
+    save_url: saveUrl,
+    external_id: result.objectId ?? null,
+    status: saveUrl ? 'issued' : 'skipped',
+    message: saveUrl
+      ? 'Cartão pronto para adicionar à carteira.'
+      : 'Plataforma ainda não configurada para emissão.',
+    payload: result,
+  });
 });
