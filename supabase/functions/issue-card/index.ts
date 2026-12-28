@@ -215,8 +215,8 @@ function buildApplePayload(cardId: string, cardNumber: string, qrToken: string, 
  * Vazio = modo permissivo (reflete o Origin da requisição). Serve para
  * desenvolvimento; em produção ALLOWED_ORIGINS deve estar preenchido.
  */
-function allowedOrigins(): string[] {
-  return (Deno.env.get('ALLOWED_ORIGINS') ?? '')
+function allowedOrigins(envVar: 'ALLOWED_ORIGINS' | 'WALLET_ORIGINS' = 'ALLOWED_ORIGINS'): string[] {
+  return (Deno.env.get(envVar) ?? '')
     .split(',')
     .map((o) => o.trim().replace(/\/+$/, ''))
     .filter(Boolean);
@@ -313,12 +313,21 @@ Deno.serve(async (req) => {
   const customerName = cust.full_name ?? 'Cliente';
   const pointsBalance = typeof cust.points_balance === 'number' ? cust.points_balance : 0;
 
-  // origins do JWT — mesma fonte de verdade do header CORS
-  const configured = allowedOrigins();
-  const requestOrigin = (req.headers.get('origin') ?? '').replace(/\/+$/, '');
-  const origins = configured.length > 0
-    ? configured
-    : (requestOrigin ? [requestOrigin] : ['https://donarafadoceria.com.br']);
+  // origins do JWT — allowlist do Google Wallet.
+  //
+  // WALLET_ORIGINS é separado de ALLOWED_ORIGINS de propósito: o Google exige
+  // que o origin seja uma origem WEB. Quando o formulário roda dentro de um
+  // WebView de APK/bancada o Origin é "null" ou vazio, e o save falharia se
+  // usássemos o origin da requisição. Portanto:
+  //   1) WALLET_ORIGINS explícito, se setado;
+  //   2) senão, as origens web de ALLOWED_ORIGINS;
+  //   3) senão, o domínio canônico.
+  const walletConfigured = allowedOrigins('WALLET_ORIGINS');
+  const origins = walletConfigured.length > 0
+    ? walletConfigured
+    : (allowedOrigins().length > 0
+        ? allowedOrigins()
+        : ['https://proj-dona-rafa.vercel.app']);
 
   let result: { objectId?: string; saveUrl?: string } & Record<string, unknown> = {};
   let saveUrl: string | null = null;

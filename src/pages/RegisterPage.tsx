@@ -1,6 +1,11 @@
 import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
-import { ApiError, registerCustomer, type RegisteredCard } from '../lib/api';
+import {
+  ApiError,
+  issueWalletPass,
+  registerCustomer,
+  type RegisteredCard,
+} from '../lib/api';
 import { supabaseConfigured } from '../lib/supabase';
 import {
   maskCep,
@@ -215,14 +220,57 @@ function Field({ label, error, children }: { label: string; error?: string; chil
   );
 }
 
+type WalletState =
+  | { phase: 'idle' }
+  | { phase: 'issuing' }
+  | { phase: 'ready'; saveUrl: string }
+  | { phase: 'unavailable'; message: string };
+
 function SuccessView({ card, onNew }: { card: RegisteredCard; onNew: () => void }) {
   const [qr, setQr] = useState<string | null>(null);
+  const [wallet, setWallet] = useState<WalletState>({ phase: 'idle' });
 
   useEffect(() => {
     QRCode.toDataURL(card.qr_token, { errorCorrectionLevel: 'M', margin: 4, width: 512 })
       .then(setQr)
       .catch(() => setQr(null));
   }, [card.qr_token]);
+
+  // Emite o JWT `savetowallet` no servidor assim que o cadastro conclui.
+  // A URL devolvida é a página de confirmação do Google — abrir é o passo final.
+  useEffect(() => {
+    let alive = true;
+    setWallet({ phase: 'issuing' });
+
+    issueWalletPass({ customerId: card.customer_id, platform: 'google' })
+      .then((result) => {
+        if (!alive) return;
+        if (result.status === 'issued' && result.save_url) {
+          setWallet({ phase: 'ready', saveUrl: result.save_url });
+        } else {
+          setWallet({ phase: 'unavailable', message: result.message });
+        }
+      })
+      .catch((error: unknown) => {
+        if (!alive) return;
+        const message =
+          error instanceof ApiError
+            ? error.message
+            : 'Não foi possível preparar a adição à Google Wallet.';
+        setWallet({ phase: 'unavailable', message });
+      });
+
+    return () => {
+      alive = false;
+    };
+  }, [card.customer_id]);
+
+  function addToWallet() {
+    if (wallet.phase !== 'ready') return;
+    // Navegação de primeiro nível: dentro do WebView do Android o Google
+    // intercepta pay.google.com e entrega o cartão ao app Google Wallet.
+    window.location.href = wallet.saveUrl;
+  }
 
   return (
     <div className="page">
@@ -242,7 +290,41 @@ function SuccessView({ card, onNew }: { card: RegisteredCard; onNew: () => void 
         </div>
 
         <div className="card">
-          <h2>Seu QR Code</h2>
+          <h2>Adicione à Google Wallet</h2>
+          <p className="sub">
+            Seu cartão fica salvo no celular. No caixa, basta abrir a Wallet e mostrar o código.
+          </p>
+
+          {wallet.phase === 'issuing' && <p className="muted">Preparando seu cartão…</p>}
+
+          {wallet.phase === 'ready' && (
+            <>
+              <button className="btn" type="button" onClick={addToWallet}>
+                Adicionar à Google Wallet
+              </button>
+              <button
+                className="btn ghost"
+                type="button"
+                onClick={() => window.open(wallet.saveUrl, '_blank', 'noopener')}
+                style={{ marginTop: '0.5rem' }}
+              >
+                Abrir em outra aba
+              </button>
+            </>
+          )}
+
+          {wallet.phase === 'unavailable' && (
+            <>
+              <div className="alert" role="alert">
+                {wallet.message}
+              </div>
+              <p className="muted">
+                Guarde o QR Code abaixo — ele acumula pontos no caixa mesmo sem a Wallet.
+              </p>
+            </>
+          )}
+
+          <h2 style={{ marginTop: '1.5rem' }}>Seu QR Code</h2>
           <p className="sub">Mostre este código no caixa para acumular pontos a cada compra.</p>
 
           <div className="qr-box">

@@ -281,6 +281,17 @@ body {
   font-size: 0.85rem;
 }
 
+.cron-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+.cron-row a {
+  text-decoration: none;
+}
+
 .top-links a {
   color: var(--cocoa);
 }

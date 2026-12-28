@@ -25,6 +25,24 @@
   (JWT de usuário), então a service_role tomava `acesso negado`. Criada `wallet_issue_card(uuid)`
   idempotente, `SECURITY DEFINER`, sem GRANT para anon/authenticated (só service_role).
 
+## 2026-12-28 — Chave de criptografia RESOLVIDA (Vault) + rótulo do botão
+- Erro `chave de criptografia não configurada (app.settings.encryption_key)` no submit do cadastro.
+- **Causa raiz**: `private.encryption_key()` lia só o GUC `app.settings.encryption_key`, nunca setado.
+  `ALTER DATABASE ... SET app.settings.*` falha em Supabase hospedado: `42501 permission denied to
+  set parameter` — GUC com prefixo `app.` é reservado ao superuser, e `postgres` NÃO é superuser.
+- **Fix**: migration `20261228000006_encryption_key_via_vault.sql` — chave vive no Supabase Vault
+  (`vault.create_secret(k, 'encryption_key', ...)`), lida de `vault.decrypted_secrets`; GUC mantido
+  como fallback para dev local. Semeadura idempotente (48 bytes aleatórios, base64url sem padding).
+- **Verificado**: `register_customer` via REST → 200, cartão `DR-FQ9Q-RWDB` gerado; registro de teste
+  apagado; banco com 0 clientes.
+- **Botão**: `RegisterPage.tsx` trocava o label do submit para `'Corrija os campos e tente novamente'`
+  quando havia erro — botão de submit não é recado de erro. Agora rótulo fixo
+  `'Gerar meu cartão fidelidade'` / `'Criando seu cartão…'`; `hasErrors`+`useMemo` órfãos removidos.
+- 10/10 testes, `tsc` limpo, build ok (asset `index-BdfcVXF7.js`), commit `a056306`, já em produção.
+- **Gotcha**: `git push` exige token com write — `gh auth setup-git` não basta; usar
+  `git push "https://USER:$(gh auth token)@github.com/..."`. CLI da Vercel está sem login, mas o
+  push no GitHub dispara o deploy automático (confirmar pelo hash do asset em `proj-dona-rafa.vercel.app`).
+
 ## Pendências reais
 - Bucket/URL de assets OK; nada pendente de imagem.
 - Cartão só aparece para usuários de teste enquanto a classe estiver `UNDER_REVIEW`; já está `approved`.
