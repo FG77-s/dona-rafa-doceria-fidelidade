@@ -101,6 +101,8 @@ async function buildGooglePayload(
   customerName: string,
   pointsBalance: number,
   origins: string[],
+  stamps: number,
+  cyclesCompleted: number,
 ) {
   const issuerId = Deno.env.get('GOOGLE_WALLET_ISSUER_ID') ?? '';
   const classId = Deno.env.get('GOOGLE_WALLET_CLASS_ID') ?? '';
@@ -109,26 +111,63 @@ async function buildGooglePayload(
   }
   // o ID do objeto precisa carregar o prefixo do issuer: <issuerId>.<suffix>
   const objectId = `${issuerId}.loyalty-object-${cardId}`;
+
+  const STAMPS_REQUIRED = 5;
+  const base = (Deno.env.get('PUBLIC_BASE_URL') ?? 'https://proj-dona-rafa.vercel.app')
+    .replace(/\/+$/, '');
+
+  // Cartões de selo: o Google renderiza imageModulesData em tira horizontal.
+  // Cada selo é uma fatia de bolo — cheia ou vazada.
+  const stampModules = Array.from({ length: STAMPS_REQUIRED }, (_, i) => ({
+    id: `stamp-${i + 1}`,
+    mainImage: {
+      sourceUri: {
+        uri: `${base}/wallet/${i < stamps ? 'stamp-filled' : 'stamp-empty'}-128.png`,
+      },
+      contentDescription: {
+        defaultValue: {
+          language: 'pt-BR',
+          value: i < stamps ? `Selo ${i + 1} marcado` : `Selo ${i + 1} vazio`,
+        },
+      },
+    },
+  }));
+
   const loyaltyObject = {
     id: objectId,
     classId,
     state: 'ACTIVE',
     accountId: cardNumber,
     accountName: customerName,
+    // Campos nativos do template de loyalty: renderizam grandes no topo,
+    // como o número e o titular de um cartão de crédito.
     loyaltyPoints: {
-      label: 'Pontos',
-      balance: { string: String(pointsBalance) },
+      label: 'Selos',
+      balance: { string: `${stamps}/${STAMPS_REQUIRED}` },
     },
     textModulesData: [
       {
-        header: 'Cartão de fidelidade',
-        body: `Número: ${cardNumber}`,
+        id: 'titular',
+        header: 'Titular',
+        body: customerName,
       },
       {
-        header: 'Saldo',
+        id: 'cartao',
+        header: 'Cartão',
+        body: cardNumber,
+      },
+      {
+        id: 'selos',
+        header: 'Selos do ciclo',
+        body: `${stamps} de ${STAMPS_REQUIRED}${cyclesCompleted > 0 ? ` · ${cyclesCompleted} ciclo(s) completo(s)` : ''}`,
+      },
+      {
+        id: 'pontos',
+        header: 'Pontos',
         body: `${pointsBalance} pontos`,
       },
     ],
+    imageModulesData: stampModules,
     linksModuleData: {
       uris: [
         {
@@ -137,10 +176,11 @@ async function buildGooglePayload(
         },
       ],
     },
+    // QR do cartão — lido pelo app do admin para marcar o selo.
     barcode: {
       type: 'QR_CODE',
       value: qrToken,
-      alternateText: qrToken,
+      alternateText: cardNumber,
     },
     hexBackgroundColor: '#7B3F1D',
   };
@@ -302,16 +342,24 @@ Deno.serve(async (req) => {
   const cardNumber = cardData.card_number as string;
   const qrToken = cardData.qr_token as string;
 
-  // Nome e saldo de pontos do cliente numa consulta só
+  // Nome, saldo de pontos e estado dos selos numa consulta só
   const { data: customerData } = await supabase
     .from('customers')
-    .select('full_name, points_balance')
+    .select('full_name, points_balance, loyalty_cards(stamps, cycles_completed)')
     .eq('id', customer_id)
     .single();
 
-  const cust = (customerData ?? {}) as { full_name?: string; points_balance?: number };
+  const cust = (customerData ?? {}) as {
+    full_name?: string;
+    points_balance?: number;
+    loyalty_cards?: { stamps?: number; cycles_completed?: number } | Array<{ stamps?: number; cycles_completed?: number }>;
+  };
   const customerName = cust.full_name ?? 'Cliente';
   const pointsBalance = typeof cust.points_balance === 'number' ? cust.points_balance : 0;
+
+  const cardRel = Array.isArray(cust.loyalty_cards) ? cust.loyalty_cards[0] : cust.loyalty_cards;
+  const stamps = typeof cardRel?.stamps === 'number' ? cardRel.stamps : 0;
+  const cyclesCompleted = typeof cardRel?.cycles_completed === 'number' ? cardRel.cycles_completed : 0;
 
   // origins do JWT — allowlist do Google Wallet.
   //
@@ -335,6 +383,7 @@ Deno.serve(async (req) => {
     if (platform === 'google') {
       const google = await buildGooglePayload(
         cardId, cardNumber, qrToken, customerName, pointsBalance, origins,
+        stamps, cyclesCompleted,
       );
       result = google;
       saveUrl = google.saveUrl ?? null;

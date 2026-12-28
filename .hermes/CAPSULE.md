@@ -43,6 +43,29 @@
   `git push "https://USER:$(gh auth token)@github.com/..."`. CLI da Vercel está sem login, mas o
   push no GitHub dispara o deploy automático (confirmar pelo hash do asset em `proj-dona-rafa.vercel.app`).
 
+## 2026-12-28 — QR universal do balcão + adição automática à Google Wallet
+- **Fluxo do cliente**: QR fixo no balcão (`/#/balcao`) -> formulário -> no fim, botão
+  "Adicionar à Google Wallet" -> página de save do Google -> cartão no app Wallet.
+- `src/pages/CounterPage.tsx` (nova): QR universal (`errorCorrectionLevel: 'H'`), baixa em PNG e SVG
+  para impressão. Destino configurável por `VITE_REGISTER_URL` (default
+  `https://proj-dona-rafa.vercel.app/`). O QR aponta para o link, NÃO carrega dados — cliente novo
+  não tem identificador ainda.
+- `RegisterPage.SuccessView`: `useEffect` chama `issueWalletPass({platform:'google'})` no mount,
+  guarda `save_url` e expõe botão; máquina de estados `WalletState`
+  (`idle|issuing|ready|unavailable`). Fallback: se `unavailable`, mostra o QR pessoal.
+- **`issue-card`**: `allowedOrigins(envVar)` aceita `ALLOWED_ORIGINS` ou `WALLET_ORIGINS`.
+  Motivo: `origins` do JWT `savetowallet` precisa ser origem WEB — em WebView de APK o Origin é
+  `null`/vazio e o save falharia. Ordem: `WALLET_ORIGINS` -> `ALLOWED_ORIGINS` -> domínio canônico.
+  Secret `WALLET_ORIGINS` **não setado** ainda (fallback está funcionando).
+- **Verificado ponta a ponta**: cadastro 200 (`DR-AQMH-VFVM`) -> issue-card 200 `status=issued`
+  -> `save_url` len 1680 -> JWT decodificado: `alg RS256`, `aud google`, `typ savetowallet`,
+  `origins [vercel, localhost:5173, localhost:4173]`, objeto `ACTIVE`, barcode QR presente
+  -> GET na URL de save retorna 200 (redireciona para login Google = token válido).
+- commit `2e299d5`; asset em produção `index-BvggBUym.js`; edge function deployada (70 kB).
+- **IMPORTANTE**: dentro do WebView de um APK, `pay.google.com` pode ser bloqueado por
+  `shouldOverrideUrlLoading`. Para WebView próprio, abrir em Custom Tab / navegador externo.
+  Para Chrome de verdade (QR -> app Chrome) funciona direto.
+
 ## Pendências reais
 - Bucket/URL de assets OK; nada pendente de imagem.
 - Cartão só aparece para usuários de teste enquanto a classe estiver `UNDER_REVIEW`; já está `approved`.

@@ -6,6 +6,7 @@ import {
   registerCustomer,
   type RegisteredCard,
 } from '../lib/api';
+import StampStrip from '../components/StampStrip';
 import { supabaseConfigured } from '../lib/supabase';
 import {
   maskCep,
@@ -280,13 +281,38 @@ function SuccessView({ card, onNew }: { card: RegisteredCard; onNew: () => void 
           <p>Cadastro concluído!</p>
         </div>
 
-        <div className="loyalty-card">
-          <div className="shop">Cartão de fidelidade</div>
-          <div className="number">{card.card_number}</div>
-          <div className="balance">
-            <strong>{card.points_balance}</strong>
-            <span>pontos</span>
+        {/* Cartão no formato de cartão de pagamento — mesma proporção dos
+            cartões de crédito (ISO/IEC 7810 ID-1), com chip e número. */}
+        <div className="pay-card">
+          <div className="pay-card-top">
+            <div className="pay-card-brand">
+              Dona Rafa Doceria
+              <small>Cartão fidelidade</small>
+            </div>
+            <div className="pay-card-chip" aria-hidden="true" />
           </div>
+
+          <div className="pay-card-name">{card.customer_name || 'Cliente'}</div>
+
+          <div className="pay-card-bottom">
+            <div className="pay-card-number">
+              <small>Número do cartão</small>
+              {card.card_number}
+            </div>
+            <div className="pay-card-points">
+              <strong>{card.points_balance}</strong>
+              <span>pontos</span>
+            </div>
+          </div>
+        </div>
+
+        <div className="card">
+          <h2>Seus selos</h2>
+          <p className="sub">
+            A cada compra o caixa marca um selo. Com 5, o prêmio é seu — e o cartão recomeça.
+          </p>
+
+          <StampStrip stamps={card.stamps ?? 0} required={5} size="lg" />
         </div>
 
         <div className="card">
@@ -319,13 +345,14 @@ function SuccessView({ card, onNew }: { card: RegisteredCard; onNew: () => void 
                 {wallet.message}
               </div>
               <p className="muted">
-                Guarde o QR Code abaixo — ele acumula pontos no caixa mesmo sem a Wallet.
+                Guarde o QR Code abaixo — ele acumula selos no caixa mesmo sem a Wallet.
               </p>
             </>
           )}
 
+          {/* QR do cartão logo abaixo dos selos, como pedido. */}
           <h2 style={{ marginTop: '1.5rem' }}>Seu QR Code</h2>
-          <p className="sub">Mostre este código no caixa para acumular pontos a cada compra.</p>
+          <p className="sub">Mostre este código no caixa para ganhar o selo da compra.</p>
 
           <div className="qr-box">
             {qr ? (
@@ -334,15 +361,6 @@ function SuccessView({ card, onNew }: { card: RegisteredCard; onNew: () => void 
               <p className="muted">Gerando QR Code…</p>
             )}
             <small>{card.qr_token}</small>
-          </div>
-
-          <div className="kv">
-            <span>Cartão</span>
-            <span>{card.card_number}</span>
-          </div>
-          <div className="kv">
-            <span>Saldo</span>
-            <span>{card.points_balance} pontos</span>
           </div>
 
           <p className="muted" style={{ marginTop: '1rem' }}>

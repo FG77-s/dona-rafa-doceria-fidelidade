@@ -7,6 +7,23 @@ export type RegisteredCard = {
   card_number: string;
   qr_token: string;
   points_balance: number;
+  /** Nome do titular, exibido no cartão no formato de pagamento. */
+  customer_name?: string;
+  /** Selos marcados no ciclo atual (0..4). */
+  stamps?: number;
+};
+
+/** Estado devolvido ao marcar um selo (banco + sincronismo da Wallet). */
+export type StampResult = {
+  card_id: string;
+  customer_id: string;
+  card_number: string;
+  qr_token: string;
+  stamps: number;
+  stamps_required: number;
+  cycles_completed: number;
+  cycle_closed: boolean;
+  wallet: { updated: boolean; error?: string };
 };
 
 /** Erros conhecidos devolvidos pelas RPCs (mensagens em português do contrato). */
@@ -256,6 +273,36 @@ export async function issueWalletPass(params: {
         ? 'Cartão pronto para adicionar à carteira.'
         : 'Carteira ainda não configurada para emissão.'),
   };
+}
+
+/**
+ * Marca um selo no cartão do cliente e sincroniza a Google Wallet dele.
+ *
+ * Chamada pelo painel do admin depois que ele escaneia o QR do cartão. O
+ * servidor avança o selo no banco e faz PATCH no objeto da Wallet — o cliente
+ * vê o selo preencher no celular sem tocar em nada.
+ */
+export async function stampCard(params: {
+  qrToken?: string;
+  customerId?: string;
+}): Promise<StampResult> {
+  const supabase = getSupabase();
+
+  const { data, error } = await supabase.functions.invoke('stamp-card', {
+    body: {
+      qr_token: params.qrToken,
+      customer_id: params.customerId,
+    },
+  });
+
+  if (error) {
+    throw new ApiError(translateFunctionError(error), 'functions_error');
+  }
+
+  const res = (data ?? {}) as StampResult & { error?: string };
+  if (res.error) throw new ApiError(translateDbError(res.error));
+
+  return res;
 }
 
 function translateFunctionError(error: unknown): string {

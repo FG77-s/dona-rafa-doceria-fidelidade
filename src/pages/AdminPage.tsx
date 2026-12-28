@@ -8,14 +8,17 @@ import {
   fetchCustomerHistory,
   fetchWalletPasses,
   issueWalletPass,
+  stampCard,
   type PurchaseResult,
   type CustomerSummary,
   type RedemptionResult,
   type WalletPass,
   type WalletIssueResult,
+  type StampResult,
 } from '../lib/api';
 import { navigate } from '../lib/router';
 import QrScanner from '../components/QrScanner';
+import StampStrip from '../components/StampStrip';
 
 const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -44,6 +47,8 @@ export default function AdminPage() {
   const [redemptionResult, setRedemptionResult] = useState<RedemptionResult | null>(null);
   const [walletPasses, setWalletPasses] = useState<WalletPass[]>([]);
   const [walletResult, setWalletResult] = useState<WalletIssueResult | null>(null);
+  const [stampResult, setStampResult] = useState<StampResult | null>(null);
+  const [stampError, setStampError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [view, setView] = useState<View>('purchase');
@@ -112,6 +117,17 @@ export default function AdminPage() {
       setScannedQrToken(null);
       setAmountCents(0);
       setIdempotencyKey(crypto.randomUUID());
+
+      // Marca o selo E sincroniza a Google Wallet do cliente em seguida.
+      // Se falhar, a compra já está registrada — só avisamos na tela.
+      try {
+        setStampResult(await stampCard({ qrToken: token }));
+      } catch (stampErr) {
+        setStampResult(null);
+        setStampError(
+          stampErr instanceof Error ? stampErr.message : 'Compra registrada, mas o selo não marcou.',
+        );
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Falha ao registrar compra.');
     } finally {
@@ -337,6 +353,45 @@ export default function AdminPage() {
           </div>
         )}
 
+        {stampResult && (
+          <div className="card">
+            <h2>{stampResult.cycle_closed ? 'Ciclo completo! Entregue o prêmio' : 'Selo marcado'}</h2>
+            <p className="sub">
+              {stampResult.cycle_closed
+                ? 'O cliente completou os 5 selos. O cartão já reiniciou para um novo ciclo.'
+                : 'O cartão do cliente foi atualizado na Google Wallet automaticamente.'}
+            </p>
+
+            <StampStrip stamps={stampResult.stamps} required={stampResult.stamps_required} size="lg" />
+
+            <div className="kv" style={{ marginTop: '1rem' }}>
+              <span>Cartão</span>
+              <span>{stampResult.card_number}</span>
+            </div>
+            <div className="kv">
+              <span>Ciclos completos</span>
+              <span>{stampResult.cycles_completed}</span>
+            </div>
+            <div className="kv">
+              <span>Google Wallet</span>
+              <span>
+                {stampResult.wallet.updated
+                  ? 'Atualizado no celular do cliente'
+                  : stampResult.wallet.error ?? 'não atualizado'}
+              </span>
+            </div>
+
+            <button className="btn ghost" type="button" onClick={() => setStampResult(null)}>
+              Ok
+            </button>
+          </div>
+        )}
+
+        {stampError && (
+          <div className="alert" role="alert">
+            {stampError}
+          </div>
+        )}
         {customer && (
           <div className="card">
             <h2>Saldo do cliente</h2>
