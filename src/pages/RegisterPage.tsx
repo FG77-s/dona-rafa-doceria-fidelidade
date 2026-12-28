@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import { ApiError, registerCustomer, type RegisteredCard } from '../lib/api';
 import { supabaseConfigured } from '../lib/supabase';
@@ -29,8 +29,6 @@ export default function RegisterPage() {
   const [apiError, setApiError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [card, setCard] = useState<RegisteredCard | null>(null);
-
-  const hasErrors = useMemo(() => Object.keys(errors).length > 0, [errors]);
 
   function update<K extends FieldName>(key: K, value: RegistrationFields[K]) {
     const next = { ...fields, [key]: value };
@@ -190,11 +188,7 @@ export default function RegisterPage() {
           )}
 
           <button className="btn" type="submit" disabled={submitting || !supabaseConfigured}>
-            {submitting
-              ? 'Criando seu cartão…'
-              : hasErrors
-                ? 'Corrija os campos e tente novamente'
-                : 'Quero meu cartão'}
+            {submitting ? 'Criando seu cartão…' : 'Gerar meu cartão fidelidade'}
           </button>
         </form>
 
