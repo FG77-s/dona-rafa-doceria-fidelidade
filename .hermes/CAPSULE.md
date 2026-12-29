@@ -180,3 +180,31 @@ precisaram de PATCH manual.
 - `scripts/make-wallet-logo.py` — recorte radial em blocos (logo transparente)
 - `src/lib/wallets.ts` — helpers de payload no front (parcialmente obsoleto)
 - `google-sa.json` — credencial da SA (600, gitignored; nunca commitar)
+
+## 2026-12-29 (2) — sincronização dos objetos ACTIVE na Google Wallet
+
+Auditoria pós-correção do botão encontrou duas incoerências reais nos objetos já salvos:
+
+1. `…loyalty-object-78fde5c1…` (Ryan) estava com `accountId = DR-V9PM-YSRN` — número do
+   cartão de QA que foi apagado. O link apontava para o token certo, então o cliente via
+   um número na Wallet e outro na web.
+2. O mesmo objeto exibia `heroImage = stampring-5` e `loyaltyPoints = 5/5` enquanto o
+   banco tinha `stamps = 2`.
+3. `…loyalty-object-c16cbbfa…` (Wanessa) estava **sem `heroImage`** — a faixa de selos
+   não aparecia.
+
+Correção via `PUT` no objeto inteiro (o `PATCH` com `updateMask` não altera `accountId`
+nem `barcode`), preservando `classId`/`version`/`textModulesData`:
+
+- Ryan → `accountId DR-ZLN9-HRM4`, `2/5`, `stampring-2`, link `…/c/cb408717-…`
+- Wanessa → `accountId DR-YH8X-K95F`, `0/5`, `stampring-0`, link `…/c/0af71d4e-…`
+
+Estado final verificado (2 objetos ACTIVE, ambos coerentes banco ↔ Wallet ↔ página):
+```
+DR-ZLN9-HRM4  2/5  stampring-2  /c/cb408717-…   HTTP 200  banco==wallet  OK
+DR-YH8X-K95F  0/5  stampring-0  /c/0af71d4e-…   HTTP 200  banco==wallet  OK
+```
+
+Lição de API: `loyaltyObject` **não tem `delete`**, `PATCH`/`updateMask` não mexe em
+`accountId`/`barcode` — para esses campos use `PUT` com o objeto completo. E `state` só
+aceita `active`/`inactive`/`expired` (minúsculo na resposta; `EXPIRED` no corpo funciona).
