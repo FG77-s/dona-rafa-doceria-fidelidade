@@ -112,7 +112,22 @@
 - Cartão só aparece para usuários de teste enquanto a classe estiver `UNDER_REVIEW`; já está `approved`.
 - `src/lib/wallets.ts::buildGoogleSaveUrl` ainda existe no front mas não é usado — o `saveUrl` agora
   vem da Edge Function; limpar depois (opcional).
-- Objetos de teste no Google foram marcados `EXPIRED` (a API não permite DELETE de object).
+- **API `loyaltyobject` NÃO tem método `delete`** — só `get`, `insert`, `patch`, `update`,
+  `list`, `addmessage`, `modifylinkedofferobjects` (confirmado no discovery `?version=v1`).
+  `DELETE /loyaltyObject/{id}` devolve **HTML 404** do Google (não JSON de erro).
+  Para "remover" um objeto: `PATCH {"state":"INACTIVE"}`. (Antes anotado como `EXPIRED`.)
+
+## 2026-12-29 — 003 premium VALIDADO na Google Wallet real
+- Branch `003-premium-ux` @ **`70bacfd`**, push `003-premium-ux:main` exit 0 → Vercel publicou.
+- **6 faixas em produção, verificadas por HTTPS real** (`content-type: image/png`, tamanho igual ao local):
+  `/wallet/stampring-{0..5}-1032x812.png` → 117900 / 126897 / 135104 / 140550 / 142869 / 150943 bytes.
+- Functions ACTIVE: `issue-card` **v12**, `stamp-card` **v2** (`updated_at` idêntico = deploy duplo ok).
+  Código publicado usa `heroImage` (linha 169); as 2 menções restantes a `imageModulesData` são comentário.
+- **Objeto real criado e lido do Google** (`loyaltyObject` do cartão de QA):
+  `POST` → 200 · `GET` → 200 state `active` · `heroImage.uri` = `stampring-0-…` · `loyaltyPoints` `0/5`.
+- **PATCH do selo verificado**: 0→`stampring-3` (`3/5`) →`stampring-5` (`5/5`), ambos 200 e relidos.
+- Faixas conferidas por visão: 5 preenchidas / 5 vazias, sem corte nas pontas.
+- Objeto de QA marcado `INACTIVE`; cartão `DR-V9PM-YSRN` + cliente apagados (`count = 0`).
 
 ## Comandos
 - validar banco: `npm run db:validate` (24/24 PGlite)
