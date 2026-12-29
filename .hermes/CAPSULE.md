@@ -129,6 +129,43 @@
 - Faixas conferidas por visão: 5 preenchidas / 5 vazias, sem corte nas pontas.
 - Objeto de QA marcado `INACTIVE`; cartão `DR-V9PM-YSRN` + cliente apagados (`count = 0`).
 
+## 2026-12-29 — botão do cartão na Wallet abre a versão web real (`/c/<token>`)
+
+Problema: o botão dentro do cartão na Google Wallet não abria a página web do cartão.
+Causa raiz dupla: (1) URL era `/#/c/<token>` — fragmento de hash se perde quando o app
+da Wallet entrega o link ao navegador; (2) `src/lib/wallets.ts` mandava `donarafa://card/…`,
+um scheme que nunca existiu.
+
+- `src/App.tsx`: `HashRouter` → `BrowserRouter`. O `vercel.json` já tinha o rewrite
+  `/(.*) → /index.html`, então o caminho real funciona em produção sem mudança de hosting.
+- `src/lib/router.ts`: `navigate()` usa `window.location.assign`; `currentRoute()` lê pathname.
+- Links internos `#/admin` → `/admin` (RegisterPage, CounterPage).
+- `src/pages/CardPage.tsx`: `shareUrl` = `${origin}/c/${token}`.
+- `supabase/functions/issue-card/index.ts`: `linksModuleData.uris[0].uri` = `${base}/c/${qrToken}`.
+- `supabase/functions/stamp-card/index.ts`: reimpõe `linksModuleData` a cada selo, migrando
+  objetos antigos sem reemitir cartão.
+- `src/lib/wallets.ts`: `donarafa://` → `${baseUrl}/c/${qrToken}`; assinatura ganhou `baseUrl`.
+
+Verificado (real, não inferido):
+- `tsc --noEmit` exit 0 · `npm test` **10/10** · `npm run build` OK (`index-BxbhuThC.js`).
+- Servidor com fallback SPA local: `/c/<token>`, `/admin`, `/`, `/balcao` → 200; a página
+  renderiza "Meu cartão fidelidade" com **5 selos, 2 marcados**, `DR-ZLN9-HRM4`.
+- Produção Vercel: `/c/<token>` 200 e a página mostra o cartão do Ryan com `2 de 5 selos`.
+  Antes a mesma URL sem hash caía na home.
+- Functions redeployadas para produção (`issue-card`, `stamp-card`).
+- **Objetos da Wallet migrados por PATCH na API** (a API `loyaltyObject` não tem `delete`):
+  - `…loyalty-object-78fde5c1…` → `active`, link `…/c/cb408717-…` (Ryan, `DR-ZLN9-HRM4`).
+  - `…loyalty-object-c16cbbfa…` → `active`, link `…/c/0af71d4e-…` (Wanessa, `DR-YH8X-K95F`).
+  - 4 objetos órfãos (tokens de cartões já apagados) marcados `EXPIRED`.
+- Ambos os links `active` respondem **HTTP 200** em produção.
+
+Erro próprio corrigido no caminho: o objeto `78fde5c1` foi inicialmente linkado ao token
+`251d61d3`, que era do cartão de QA já deletado — corrigido para o token real do Ryan.
+
+Observação de arquitetura: `issue-card` **não cria** o objeto no Google, só assina o JWT de
+"Salvar no Google Wallet". O objeto nasce no toque do cliente; por isso os objetos antigos
+precisaram de PATCH manual.
+
 ## Comandos
 - validar banco: `npm run db:validate` (24/24 PGlite)
 - build/typecheck/test: `npm run build`/`typecheck`/`test`
