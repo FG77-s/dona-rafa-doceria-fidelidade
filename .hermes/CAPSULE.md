@@ -208,3 +208,26 @@ DR-YH8X-K95F  0/5  stampring-0  /c/0af71d4e-…   HTTP 200  banco==wallet  OK
 Lição de API: `loyaltyObject` **não tem `delete`**, `PATCH`/`updateMask` não mexe em
 `accountId`/`barcode` — para esses campos use `PUT` com o objeto completo. E `state` só
 aceita `active`/`inactive`/`expired` (minúsculo na resposta; `EXPIRED` no corpo funciona).
+
+## 2026-12-29 (3) — confirmação de persistência do progresso
+
+Estado do projeto verificado ponta a ponta (não inferido):
+
+- `HEAD` local = `refs/heads/main` remoto = `88b53eb` — árvore limpa, zero arquivos pendentes.
+- Branch de trabalho: `003-premium-ux`.
+- Produção Vercel: `/`, `/admin`, `/balcao` e os três `/c/<token>` → **200**.
+- Banco de produção: 3 cartões `active`.
+
+| Cartão | Titular | Selos | `/c/<token>` |
+|---|---|---|---|
+| `DR-ZLN9-HRM4` | Ryan | 2 | 200 |
+| `DR-YH8X-K95F` | Wanessa | 0 | 200 |
+| `DR-TW9L-25WM` | Fraga | 0 | 200 |
+
+`DR-TW9L-25WM` é emissão **posterior** à correção (03:18, token `7764bf98-…`) — prova de que
+o `issue-card` em produção já gera cartões com o link `/c/<token>` correto desde o nascimento,
+sem depender de migração. Não apresenta `heroImage` na Wallet porque o objeto só nasce no toque
+em "Salvar"; até lá o cartão existe apenas no banco.
+
+Pendente (fora do meu alcance): toque físico no botão dentro do app da Google Wallet, num
+aparelho real. Pela API o link responde 200 e `accountId`/selos/faixa conferem com o banco.
