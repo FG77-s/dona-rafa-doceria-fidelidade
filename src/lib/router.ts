@@ -1,10 +1,10 @@
-let currentPath = '/';
-
+// Navegação programática fora de componentes React.
+// O app usa BrowserRouter, então o destino é um caminho real (`/admin`),
+// não um fragmento de hash.
 export function navigate(to: string) {
-  currentPath = to;
-  window.location.hash = to;
+  window.location.assign(to);
 }
 
 export function currentRoute() {
-  return currentPath || window.location.hash.replace(/^#/, '') || '/';
+  return window.location.pathname || '/';
 }

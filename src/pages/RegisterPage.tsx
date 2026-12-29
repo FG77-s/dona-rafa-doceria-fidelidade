@@ -204,7 +204,7 @@ export default function RegisterPage() {
         </form>
 
         <div className="top-links">
-          <a href="#/admin">Área do administrador</a>
+          <a href="/admin">Área do administrador</a>
         </div>
       </div>
       </div>
@@ -291,7 +291,7 @@ function SuccessView({ card, onNew }: { card: RegisteredCard; onNew: () => void 
           </div>
 
           {/* O cartão carrega os cinco selos dentro dele — mesma linguagem
-              visual da Google Wallet e da página /#/c/<token>. */}
+              visual da Google Wallet e da página /c/<token>. */}
           <LoyaltyCard
             customerName={card.customer_name}
             cardNumber={card.card_number}

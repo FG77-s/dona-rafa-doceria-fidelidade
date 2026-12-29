@@ -101,6 +101,7 @@ export function buildGoogleLoyaltyObject(params: {
   qrToken: string;
   customerName: string;
   pointsBalance: number;
+  baseUrl: string;
 }) {
   return {
     id: `${params.issuerId}.${params.objectSuffix}`,
@@ -119,8 +120,17 @@ export function buildGoogleLoyaltyObject(params: {
       alternateText: params.qrToken,
     },
     textModulesData: [{ header: 'Cartão', body: params.cardNumber }],
+    // Botão "Ver meu cartão" no app da Google Wallet.
+    // Caminho real `/c/<qr_token>`, sem hash: a Wallet abre como link externo
+    // no navegador. O `donarafa://` anterior era um scheme inexistente, então
+    // o toque não abria nada.
     linksModuleData: {
-      uris: [{ uri: `donarafa://card/${params.qrToken}`, description: 'Abrir no app Dona Rafa' }],
+      uris: [
+        {
+          uri: `${params.baseUrl.replace(/\/+$/, '')}/c/${params.qrToken}`,
+          description: 'Ver meu cartão',
+        },
+      ],
     },
   };
 }

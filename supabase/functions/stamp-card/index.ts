@@ -248,6 +248,17 @@ Deno.serve(async (req: Request) => {
           },
         ],
         heroImage: stampRing,
+        // Reimpõe o link do cartão web a cada selo marcado: garante que os
+        // objetos emitidos antes da rota `/c/<token>` migrem sozinhos, sem
+        // precisar reemitir o cartão.
+        linksModuleData: {
+          uris: [
+            {
+              uri: `${base}/c/${state.qr_token}`,
+              description: 'Ver meu cartão',
+            },
+          ],
+        },
         barcode: {
           type: 'QR_CODE',
           value: state.qr_token,

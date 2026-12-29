@@ -78,7 +78,7 @@ export default function CounterPage() {
         </div>
 
         <div className="top-links">
-          <a href="#/admin">Área do administrador</a>
+          <a href="/admin">Área do administrador</a>
         </div>
       </div>
     </div>

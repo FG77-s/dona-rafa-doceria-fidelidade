@@ -170,10 +170,10 @@ async function buildGooglePayload(
     linksModuleData: {
       uris: [
         {
-          // O botão "Site do App" da Wallet abre a página pública do cartão.
-          // Antes apontava para `donarafa://` — um scheme que não existe, então
-          // o toque simplesmente não fazia nada.
-          uri: `${base}/#/c/${qrToken}`,
+          // Botão "Ver meu cartão" na Wallet. Abre a versão web do cartão.
+          // URL de caminho real (sem `#`): o app da Wallet abre isso como link
+          // externo no navegador, e fragmentos de hash se perdem na passagem.
+          uri: `${base}/c/${qrToken}`,
           description: 'Ver meu cartão',
         },
       ],

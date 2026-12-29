@@ -6,11 +6,13 @@ import LoyaltyCard from '../components/LoyaltyCard';
 import { fetchCardByToken, type PublicCard } from '../lib/api';
 
 /**
- * Página do cartão fidelidade, alcançável por link: `/#/c/<qr_token>`.
+ * Página do cartão fidelidade, alcançável por link: `/c/<qr_token>`.
  *
- * É o destino do botão "Site do App" dentro da Google Wallet e do atalho
+ * É o destino do botão "Ver meu cartão" dentro da Google Wallet e do atalho
  * "Meu cartão" no cadastro. O QR token funciona como credencial do cliente —
  * mesmo modelo de um cartão físico: quem tem o cartão, vê o cartão.
+ * Caminho real (BrowserRouter), não hash: o app da Wallet abre links externos
+ * como URL de verdade e fragmentos `#` se perdem no caminho.
  */
 export default function CardPage() {
   const { token = '' } = useParams();
@@ -21,7 +23,7 @@ export default function CardPage() {
   const [copied, setCopied] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
 
-  const shareUrl = `${window.location.origin}${window.location.pathname}#/c/${token}`;
+  const shareUrl = `${window.location.origin}/c/${token}`;
 
   useEffect(() => {
     let alive = true;
