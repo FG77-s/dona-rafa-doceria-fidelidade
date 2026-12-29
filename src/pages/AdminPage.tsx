@@ -263,7 +263,7 @@ export default function AdminPage() {
         <div className="card">
           <h2>Registrar compra via QR Code</h2>
           <p className="sub">
-            Escaneie o QR Code do cartão do cliente e informe o valor da compra. Pontos são acumulados
+            Escaneie o QR Code do cartão do cliente e informe o valor da compra. O selo é marcado na hora
             automaticamente.
           </p>
 
@@ -304,7 +304,7 @@ export default function AdminPage() {
                   setAmountCents(Number.isFinite(parsed) ? Math.round(parsed * 100) : 0);
                 }}
               />
-              <p className="muted">1 ponto a cada R$ 5,00 (regra configurada no banco).</p>
+              <p className="muted">Cada compra válida marca 1 selo. Com 5 selos, o prêmio é do cliente.</p>
             </Field>
 
             <Field label="Chave de idempotência">
@@ -337,12 +337,12 @@ export default function AdminPage() {
               <span>R$ {(purchaseResult.amount_cents / 100).toFixed(2)}</span>
             </div>
             <div className="kv">
-              <span>Pontos ganhos</span>
+              <span>Selo marcado</span>
               <span>{purchaseResult.points_awarded}</span>
             </div>
             <div className="kv">
               <span>Saldo atual</span>
-              <span>{purchaseResult.points_balance} pontos</span>
+              <span>{purchaseResult.points_balance} selos</span>
             </div>
             {purchaseResult.already_registered && (
               <p className="muted">Esta compra já havia sido registrada (chave de idempotência repetida).</p>
@@ -404,8 +404,8 @@ export default function AdminPage() {
               <span>{customer.cpf}</span>
             </div>
             <div className="kv">
-              <span>Saldo de pontos</span>
-              <span>{customer.points_balance} pontos</span>
+              <span>Selos no ciclo</span>
+              <span>{customer.points_balance} de 5</span>
             </div>
             <div className="kv">
               <span>Cartão</span>
@@ -434,7 +434,7 @@ export default function AdminPage() {
                 <tr style={{ textAlign: 'left', borderBottom: '1px solid var(--border, #ccc)' }}>
                   <th style={{ padding: '0.5rem' }}>Data</th>
                   <th style={{ padding: '0.5rem' }}>Tipo</th>
-                  <th style={{ padding: '0.5rem' }}>Pontos</th>
+                  <th style={{ padding: '0.5rem' }}>Selos</th>
                   <th style={{ padding: '0.5rem' }}>Valor</th>
                   <th style={{ padding: '0.5rem' }}>Status</th>
                 </tr>
@@ -467,7 +467,7 @@ export default function AdminPage() {
             <h2>Recompensas disponíveis</h2>
             <p className="sub">
               {customer
-                ? `Saldo atual: ${customer.points_balance} pontos`
+                ? `Selos no ciclo: ${customer.points_balance} de 5`
                 : 'Informe o cartão do cliente para ver o saldo.'}
             </p>
             <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
@@ -479,7 +479,7 @@ export default function AdminPage() {
                   disabled={!customer || customer.points_balance < reward.points_cost || !!redemptionResult}
                   onClick={() => handleRedeem(reward.id, reward.points_cost)}
                 >
-                  {reward.name} — {reward.points_cost} pts
+                  {reward.name} — {reward.points_cost} selos
                 </button>
               ))}
             </div>
@@ -490,12 +490,12 @@ export default function AdminPage() {
           <div className="card">
             <h2>Recompensa resgatada</h2>
             <div className="kv">
-              <span>Pontos gastos</span>
+              <span>Selos usados</span>
               <span>{redemptionResult.points_spent}</span>
             </div>
             <div className="kv">
               <span>Saldo restante</span>
-              <span>{redemptionResult.points_balance} pontos</span>
+              <span>{redemptionResult.points_balance} de 5</span>
             </div>
             {redemptionResult.already_registered && (
               <p className="muted">Este resgate já havia sido processado (idempotência repetida).</p>

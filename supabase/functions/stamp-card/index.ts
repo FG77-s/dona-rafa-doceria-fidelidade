@@ -207,29 +207,27 @@ Deno.serve(async (req: Request) => {
         .replace(/\/+$/, '');
       const required = state.stamps_required ?? 5;
 
-      // Coleta o que o objeto precisa manter (nome/pontos) antes do PATCH.
+      // Nome do titular para remontar o objeto no PATCH.
       const { data: cust } = await admin
         .from('customers')
-        .select('full_name, points_balance')
+        .select('full_name')
         .eq('id', state.customer_id)
         .single();
       const customerName = (cust?.full_name as string) ?? 'Cliente';
-      const pointsBalance = typeof cust?.points_balance === 'number' ? cust.points_balance : 0;
 
-      const stampModules = Array.from({ length: required }, (_, i) => ({
-        id: `stamp-${i + 1}`,
-        mainImage: {
-          sourceUri: {
-            uri: `${base}/wallet/${i < state.stamps ? 'stamp-filled' : 'stamp-empty'}-128.png`,
-          },
-          contentDescription: {
-            defaultValue: {
-              language: 'pt-BR',
-              value: i < state.stamps ? `Selo ${i + 1} marcado` : `Selo ${i + 1} vazio`,
-            },
+      // Uma imagem de largura total, com os cinco círculos já compostos para o
+      // estado atual. A Wallet só renderiza uma imagem de módulo, então cinco
+      // módulos separados sumiam (ver specs/003-premium-ux/research.md).
+      const ringState = Math.min(Math.max(state.stamps, 0), required);
+      const stampRing = {
+        sourceUri: { uri: `${base}/wallet/stampring-${ringState}-1032x812.png` },
+        contentDescription: {
+          defaultValue: {
+            language: 'pt-BR',
+            value: `Cartão de selos: ${ringState} de ${required} selos marcados`,
           },
         },
-      }));
+      };
 
       const patch = {
         loyaltyPoints: {
@@ -241,16 +239,15 @@ Deno.serve(async (req: Request) => {
           { id: 'cartao', header: 'Cartão', body: state.card_number },
           {
             id: 'selos',
-            header: 'Selos do ciclo',
+            header: 'Selos',
             body: `${state.stamps} de ${required}${
               state.cycles_completed > 0
                 ? ` · ${state.cycles_completed} ciclo(s) completo(s)`
                 : ''
             }`,
           },
-          { id: 'pontos', header: 'Pontos', body: `${pointsBalance} pontos` },
         ],
-        imageModulesData: stampModules,
+        heroImage: stampRing,
         barcode: {
           type: 'QR_CODE',
           value: state.qr_token,

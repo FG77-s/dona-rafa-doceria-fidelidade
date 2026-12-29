@@ -99,7 +99,6 @@ async function buildGooglePayload(
   cardNumber: string,
   qrToken: string,
   customerName: string,
-  pointsBalance: number,
   origins: string[],
   stamps: number,
   cyclesCompleted: number,
@@ -116,22 +115,27 @@ async function buildGooglePayload(
   const base = (Deno.env.get('PUBLIC_BASE_URL') ?? 'https://proj-dona-rafa.vercel.app')
     .replace(/\/+$/, '');
 
-  // Cartões de selo: o Google renderiza imageModulesData em tira horizontal.
-  // Cada selo é uma fatia de bolo — cheia ou vazada.
-  const stampModules = Array.from({ length: STAMPS_REQUIRED }, (_, i) => ({
-    id: `stamp-${i + 1}`,
-    mainImage: {
-      sourceUri: {
-        uri: `${base}/wallet/${i < stamps ? 'stamp-filled' : 'stamp-empty'}-128.png`,
-      },
-      contentDescription: {
-        defaultValue: {
-          language: 'pt-BR',
-          value: i < stamps ? `Selo ${i + 1} marcado` : `Selo ${i + 1} vazio`,
-        },
+  // A Google Wallet renderiza NO MÁXIMO uma imagem de módulo por objeto
+  // (`imageModulesData`: "maximum number of these fields displayed is 1").
+  // Enviar cinco selos separados — como era antes — fazia a Wallet exibir
+  // apenas o primeiro e o cliente não via progresso nenhum.
+  //
+  // Solução: uma única imagem de largura total com os cinco círculos JÁ
+  // compostos para o estado atual (`heroImage`). O progresso só tem seis
+  // estados possíveis, então seis PNGs estáticos cobrem tudo: sem geração
+  // em tempo real, sem custo por requisição, com cache do próprio Google.
+  const ringState = Math.min(Math.max(stamps, 0), STAMPS_REQUIRED);
+  const stampRing = {
+    sourceUri: {
+      uri: `${base}/wallet/stampring-${ringState}-1032x812.png`,
+    },
+    contentDescription: {
+      defaultValue: {
+        language: 'pt-BR',
+        value: `Cartão de selos: ${ringState} de ${STAMPS_REQUIRED} selos marcados`,
       },
     },
-  }));
+  };
 
   const loyaltyObject = {
     id: objectId,
@@ -158,21 +162,19 @@ async function buildGooglePayload(
       },
       {
         id: 'selos',
-        header: 'Selos do ciclo',
-        body: `${stamps} de ${STAMPS_REQUIRED}${cyclesCompleted > 0 ? ` · ${cyclesCompleted} ciclo(s) completo(s)` : ''}`,
-      },
-      {
-        id: 'pontos',
-        header: 'Pontos',
-        body: `${pointsBalance} pontos`,
+        header: 'Selo a cada compra',
+        body: `${stamps} de ${STAMPS_REQUIRED} selos${cyclesCompleted > 0 ? ` · ${cyclesCompleted} ciclo(s) completo(s)` : ''}`,
       },
     ],
-    imageModulesData: stampModules,
+    heroImage: stampRing,
     linksModuleData: {
       uris: [
         {
-          uri: `donarafa://card/${qrToken}`,
-          description: 'Abrir cartão no app',
+          // O botão "Site do App" da Wallet abre a página pública do cartão.
+          // Antes apontava para `donarafa://` — um scheme que não existe, então
+          // o toque simplesmente não fazia nada.
+          uri: `${base}/#/c/${qrToken}`,
+          description: 'Ver meu cartão',
         },
       ],
     },
@@ -182,7 +184,7 @@ async function buildGooglePayload(
       value: qrToken,
       alternateText: cardNumber,
     },
-    hexBackgroundColor: '#7B3F1D',
+    hexBackgroundColor: '#5E1F36',
   };
 
   // JWT de "Adicionar ao Google Wallet" — assinado aqui, nunca no navegador.
@@ -342,7 +344,7 @@ Deno.serve(async (req) => {
   const cardNumber = cardData.card_number as string;
   const qrToken = cardData.qr_token as string;
 
-  // Nome, saldo de pontos e estado dos selos numa consulta só
+  // Nome e estado dos selos numa consulta só
   const { data: customerData } = await supabase
     .from('customers')
     .select('full_name, points_balance, loyalty_cards(stamps, cycles_completed)')
@@ -355,7 +357,6 @@ Deno.serve(async (req) => {
     loyalty_cards?: { stamps?: number; cycles_completed?: number } | Array<{ stamps?: number; cycles_completed?: number }>;
   };
   const customerName = cust.full_name ?? 'Cliente';
-  const pointsBalance = typeof cust.points_balance === 'number' ? cust.points_balance : 0;
 
   const cardRel = Array.isArray(cust.loyalty_cards) ? cust.loyalty_cards[0] : cust.loyalty_cards;
   const stamps = typeof cardRel?.stamps === 'number' ? cardRel.stamps : 0;
@@ -382,8 +383,7 @@ Deno.serve(async (req) => {
   try {
     if (platform === 'google') {
       const google = await buildGooglePayload(
-        cardId, cardNumber, qrToken, customerName, pointsBalance, origins,
-        stamps, cyclesCompleted,
+        cardId, cardNumber, qrToken, customerName, origins, stamps, cyclesCompleted,
       );
       result = google;
       saveUrl = google.saveUrl ?? null;

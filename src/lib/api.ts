@@ -73,6 +73,30 @@ export async function registerCustomer(fields: RegistrationFields): Promise<Regi
   return data as RegisteredCard;
 }
 
+export type PublicCard = {
+  card_number: string;
+  qr_token: string;
+  status: 'active' | 'cancelled' | string;
+  first_name: string;
+  stamps: number;
+  stamps_required: number;
+  cycles_completed: number;
+};
+
+/**
+ * Lê o cartão pelo QR token — sem login.
+ *
+ * O token é a credencial do cliente (o mesmo QR que o caixa escaneia). Devolve
+ * apenas primeiro nome, número, selos e ciclos; nunca CPF, e-mail ou telefone.
+ */
+export async function fetchCardByToken(qrToken: string): Promise<PublicCard | null> {
+  const { data, error } = await getSupabase().rpc('public_card_by_token', {
+    p_qr_token: qrToken,
+  });
+  if (error) throw new ApiError(translateDbError(error.message, error.code), error.code);
+  return (data as PublicCard | null) ?? null;
+}
+
 export async function fetchActiveRewards(): Promise<
   Array<{ id: string; name: string; description: string | null; points_cost: number }>
 > {

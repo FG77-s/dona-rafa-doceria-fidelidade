@@ -84,7 +84,7 @@ export function buildGoogleLoyaltyClass(params: {
     localizableStrings: {
       localizedText: [{ language: 'pt-BR', value: params.programName }],
     },
-    textModulesData: [{ header: 'Como usar', body: 'Apresente este cartão no caixa para acumular pontos.' }],
+    textModulesData: [{ header: 'Como usar', body: 'Apresente este cartão no caixa: cada compra marca um selo.' }],
   };
 }
 
@@ -109,7 +109,7 @@ export function buildGoogleLoyaltyObject(params: {
     accountId: params.cardNumber,
     accountName: params.customerName,
     loyaltyPoints: {
-      label: 'Pontos',
+      label: 'Selos',
       type: 'standard',
       balance: { int: params.pointsBalance },
     },
@@ -168,8 +168,8 @@ export function buildApplePassJson(params: {
     primaryFields: [
       {
         key: 'points',
-        label: 'Pontos',
-        value: String(params.pointsBalance),
+        label: 'Selos',
+        value: `${params.pointsBalance} de 5`,
       },
     ],
     secondaryFields: [

@@ -1,17 +1,32 @@
 :root {
-  --cream: #fff8f0;
-  --paper: #ffffff;
-  --choco: #4a2c2a;
-  --cocoa: #6b4226;
-  --rose: #d96c8a;
+  /* Rosé — paleta da doceria. Base clara e quente, acento em vinho. */
+  --blush-050: #fff7f6;
+  --blush-100: #fdeef0;
+  --blush-200: #f9dde3;
+  --blush-300: #f2c6d1;
+  --blush-400: #e6a5b6;
+  --rose: #c4587b;
+  --rose-deep: #a83c5f;
+  --rose-wine: #7a2542;
   --rose-soft: #fbe4ea;
-  --caramel: #e0a458;
-  --ink: #3b2a26;
-  --muted: #8a6f68;
+
+  /* Nomes herdados — o resto do CSS depende deles. */
+  --cream: var(--blush-050);
+  --paper: #ffffff;
+  --choco: #4a2231;
+  --cocoa: #6d3247;
+  --caramel: #d9a25f;
+  --ink: #3a2029;
+  --muted: #7c5163;
   --error: #b3261e;
   --error-bg: #fdecea;
   --success: #2e7d32;
-  --radius: 16px;
+  --radius: 18px;
+  --radius-sm: 12px;
+  --shadow-soft: 0 2px 6px rgba(122, 37, 66, 0.05), 0 12px 32px rgba(122, 37, 66, 0.08);
+  --shadow-lift: 0 4px 12px rgba(122, 37, 66, 0.08), 0 22px 48px rgba(122, 37, 66, 0.14);
+  --font-display: 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', Georgia, serif;
+  --font-body: 'Segoe UI', system-ui, -apple-system, sans-serif;
 }
 
 * {
@@ -22,20 +37,55 @@ html,
 body {
   margin: 0;
   padding: 0;
-  background: var(--cream);
+  background: var(--blush-050);
   color: var(--ink);
-  font-family:
-    'Segoe UI',
-    system-ui,
-    -apple-system,
-    sans-serif;
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---------- Fundo: rosé com padrão de confeitaria ---------- */
+
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 70% 50% at 50% -10%, #fde3ea 0%, transparent 62%),
+    radial-gradient(ellipse 60% 45% at 100% 100%, #fbeef1 0%, transparent 60%),
+    linear-gradient(178deg, var(--blush-100) 0%, var(--blush-050) 42%, #fdf2f1 100%);
+}
+
+.backdrop::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: 0.5;
+  background-repeat: repeat;
+  background-size: 132px 132px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='132' height='132' viewBox='0 0 132 132'%3E%3Cg fill='none' stroke='%23c4587b' stroke-opacity='0.16' stroke-width='1.2' stroke-linecap='round'%3E%3C!-- fatia de bolo --%3E%3Cpath d='M22 32 L34 18 L46 32 Z' stroke='%23a83c5f' stroke-opacity='0.18'/%3E%3Cpath d='M22 32 L46 32' stroke='%23a83c5f' stroke-opacity='0.18'/%3E%3Ccircle cx='34' cy='16' r='2.4' fill='%23c4587b' fill-opacity='0.2' stroke='none'/%3E%3C!-- cupcake --%3E%3Cpath d='M86 30 q0 -12 12 -13 q12 1 12 13' stroke-opacity='0.15'/%3E%3Cpath d='M84 30 h28 l-4 13 h-20 Z' stroke-opacity='0.15'/%3E%3Cpath d='M88 34 h20 M92 38 h12' stroke-opacity='0.1'/%3E%3C!-- segundo cupcake --%3E%3Cpath d='M30 96 q0 -11 11 -12 q11 1 11 12' stroke-opacity='0.13'/%3E%3Cpath d='M28 96 h26 l-4 12 h-18 Z' stroke-opacity='0.13'/%3E%3C!-- docinho / pirulito --%3E%3Ccircle cx='98' cy='100' r='8' stroke-opacity='0.14'/%3E%3Cpath d='M98 108 v14' stroke-opacity='0.12'/%3E%3C!-- mini bolo de andar --%3E%3Cpath d='M58 74 h16 l-2 10 h-12 Z' stroke-opacity='0.12'/%3E%3Cpath d='M60 84 h12 l-2 9 h-8 Z' stroke-opacity='0.11'/%3E%3C/g%3E%3Cg fill='%23c4587b' fill-opacity='0.09'%3E%3Ccircle cx='64' cy='24' r='1.6'/%3E%3Ccircle cx='18' cy='70' r='1.4'/%3E%3Ccircle cx='116' cy='62' r='1.5'/%3E%3Ccircle cx='74' cy='118' r='1.4'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+.backdrop::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  /* véu que garante leitura por cima do padrão */
+  background: radial-gradient(ellipse 78% 62% at 50% 40%, rgba(255, 247, 246, 0.86) 0%, rgba(255, 247, 246, 0.42) 60%, transparent 100%);
+}
+
+.page > .shell {
+  position: relative;
+  z-index: 1;
 }
 
 .page {
+  position: relative;
   min-height: 100vh;
   display: flex;
   justify-content: center;
-  padding: 1.5rem 1rem 3rem;
+  padding: 1.75rem 1rem 3.5rem;
+  z-index: 0;
 }
 
 .shell {
@@ -45,73 +95,107 @@ body {
 
 .brand {
   text-align: center;
-  margin-bottom: 1.5rem;
+  margin-bottom: 1.6rem;
 }
 
 .brand h1 {
   margin: 0;
-  font-size: 1.9rem;
-  letter-spacing: 0.02em;
-  color: var(--choco);
+  font-family: var(--font-display);
+  font-size: 2.05rem;
+  font-weight: 600;
+  letter-spacing: 0.005em;
+  color: var(--rose-wine);
+  line-height: 1.15;
 }
 
 .brand p {
-  margin: 0.35rem 0 0;
+  margin: 0.45rem 0 0;
   color: var(--muted);
-  font-size: 0.95rem;
+  font-size: 0.9rem;
+  letter-spacing: 0.02em;
+}
+
+.brand .eyebrow {
+  display: inline-block;
+  font-size: 0.66rem;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--rose);
+  margin-bottom: 0.5rem;
+  padding-bottom: 0.28rem;
+  border-bottom: 1px solid var(--blush-300);
 }
 
 .card {
   background: var(--paper);
   border-radius: var(--radius);
-  padding: 1.5rem;
-  box-shadow: 0 10px 30px rgba(74, 44, 42, 0.08);
-  border: 1px solid #f2e3d8;
+  padding: 1.6rem;
+  box-shadow: var(--shadow-soft);
+  border: 1px solid var(--blush-200);
+  margin-bottom: 1rem;
 }
 
+
 .card h2 {
-  margin: 0 0 0.25rem;
-  font-size: 1.2rem;
-  color: var(--choco);
+  margin: 0 0 0.3rem;
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  font-weight: 600;
+  color: var(--rose-wine);
+  letter-spacing: 0.005em;
 }
 
 .card .sub {
   margin: 0 0 1.25rem;
   color: var(--muted);
-  font-size: 0.9rem;
+  font-size: 0.88rem;
+  line-height: 1.5;
 }
 
 .field {
-  margin-bottom: 1rem;
+  margin-bottom: 1.05rem;
 }
 
 .field label {
   display: block;
-  font-size: 0.85rem;
+  font-size: 0.78rem;
   font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
   color: var(--cocoa);
-  margin-bottom: 0.35rem;
+  margin-bottom: 0.4rem;
 }
 
 .field input[type='text'],
 .field input[type='email'],
 .field input[type='tel'] {
   width: 100%;
-  padding: 0.75rem 0.9rem;
-  border-radius: 10px;
-  border: 1.5px solid #e7d5c9;
-  font-size: 1rem;
+  padding: 0.8rem 0.95rem;
+  border-radius: var(--radius-sm);
+  border: 1.5px solid var(--blush-200);
+  font-size: 0.98rem;
+  font-family: inherit;
   color: var(--ink);
-  background: #fffdfb;
+  background: #fffcfc;
   transition:
-    border-color 0.15s ease,
-    box-shadow 0.15s ease;
+    border-color 0.16s ease,
+    box-shadow 0.16s ease,
+    background 0.16s ease;
+}
+
+.field input::placeholder {
+  color: #c3a4b0;
+}
+
+.field input:hover {
+  border-color: var(--blush-300);
 }
 
 .field input:focus {
   outline: none;
   border-color: var(--rose);
-  box-shadow: 0 0 0 3px var(--rose-soft);
+  background: #fff;
+  box-shadow: 0 0 0 3.5px var(--rose-soft);
 }
 
 .field.invalid input {
@@ -144,33 +228,57 @@ body {
 
 .btn {
   width: 100%;
-  padding: 0.85rem 1rem;
+  padding: 0.9rem 1rem;
   border: none;
-  border-radius: 12px;
-  background: linear-gradient(135deg, var(--rose), #c8557a);
+  border-radius: var(--radius-sm);
+  background: linear-gradient(135deg, var(--rose) 0%, var(--rose-deep) 100%);
   color: #fff;
-  font-size: 1rem;
-  font-weight: 700;
+  font-size: 0.98rem;
+  font-family: inherit;
+  font-weight: 600;
+  letter-spacing: 0.02em;
   cursor: pointer;
+  box-shadow: 0 6px 16px rgba(168, 60, 95, 0.26);
   transition:
-    transform 0.1s ease,
-    opacity 0.15s ease;
+    transform 0.12s ease,
+    box-shadow 0.2s ease,
+    opacity 0.15s ease,
+    filter 0.2s ease;
+}
+
+.btn:hover:not(:disabled) {
+  filter: brightness(1.05);
+  box-shadow: 0 8px 22px rgba(168, 60, 95, 0.32);
 }
 
 .btn:disabled {
-  opacity: 0.65;
+  opacity: 0.6;
   cursor: not-allowed;
+  box-shadow: none;
 }
 
 .btn:active:not(:disabled) {
-  transform: scale(0.99);
+  transform: translateY(1px) scale(0.995);
+  box-shadow: 0 3px 10px rgba(168, 60, 95, 0.24);
 }
 
 .btn.ghost {
   background: transparent;
-  color: var(--cocoa);
-  border: 1.5px solid #e7d5c9;
+  color: var(--rose-deep);
+  border: 1.5px solid var(--blush-300);
   font-weight: 600;
+  box-shadow: none;
+}
+
+.btn.ghost:hover:not(:disabled) {
+  background: var(--blush-100);
+  border-color: var(--blush-400);
+  filter: none;
+}
+
+.btn:focus-visible {
+  outline: 2px solid var(--rose);
+  outline-offset: 2px;
 }
 
 .alert {
@@ -183,78 +291,103 @@ body {
   margin-bottom: 1rem;
 }
 
-.loyalty-card {
-  background: linear-gradient(150deg, #5a3330, #7a4a33 60%, #b06a4a);
-  color: #fff7ef;
-  border-radius: 20px;
-  padding: 1.4rem;
-  margin-bottom: 1rem;
-  box-shadow: 0 14px 34px rgba(74, 44, 42, 0.28);
-}
 
-.loyalty-card .shop {
-  font-size: 0.75rem;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  opacity: 0.85;
-}
+/* ==========================================================================
+   Cartão fidelidade — acabamento de cartão de pagamento premium
+   ========================================================================== */
 
-.loyalty-card .number {
-  font-size: 1.35rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  margin: 0.4rem 0 0.9rem;
-  font-variant-numeric: tabular-nums;
-}
-
-.loyalty-card .balance {
-  display: flex;
-  align-items: baseline;
-  gap: 0.4rem;
-}
-
-.loyalty-card .balance strong {
-  font-size: 2rem;
-  line-height: 1;
-}
-
-.loyalty-card .balance span {
-  font-size: 0.85rem;
-  opacity: 0.85;
-}
-
-/* ---------- Cartão no formato de cartão de pagamento ---------- */
-
-/* Proporção de cartão de crédito (ISO/IEC 7810 ID-1: 85.6 x 53.98 mm ≈ 1.586) */
 .pay-card {
   position: relative;
   width: 100%;
   aspect-ratio: 1.586 / 1;
   max-width: 460px;
-  margin: 0 auto 1.25rem;
-  border-radius: 18px;
-  padding: 1.35rem 1.4rem;
+  margin: 0 auto 1.1rem;
+  border-radius: 20px;
+  padding: 1.35rem 1.45rem 1.45rem;
   display: flex;
   flex-direction: column;
-  background-color: #7b3f1d;
-  background-image:
-    radial-gradient(circle at 82% 8%, rgba(224, 164, 88, 0.38), transparent 58%),
-    radial-gradient(circle at 8% 96%, rgba(217, 108, 138, 0.30), transparent 55%),
-    linear-gradient(148deg, #7b3f1d 0%, #5a2c14 52%, #3d1d0d 100%);
-  color: #fff7ef;
-  box-shadow: 0 18px 40px rgba(74, 44, 42, 0.34);
+  isolation: isolate;
   overflow: hidden;
+  color: #fff5f7;
+  background-color: #5e1f36;
+  background-image:
+    radial-gradient(ellipse 110% 80% at 88% -12%, rgba(224, 164, 188, 0.42) 0%, transparent 58%),
+    radial-gradient(ellipse 90% 70% at -14% 112%, rgba(120, 32, 62, 0.62) 0%, transparent 64%),
+    linear-gradient(152deg, #8c3554 0%, #6f2644 46%, #4d172d 100%);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.16) inset,
+    0 -1px 0 rgba(0, 0, 0, 0.22) inset,
+    0 14px 30px rgba(122, 37, 66, 0.22),
+    0 30px 60px rgba(122, 37, 66, 0.16);
 }
 
-.pay-card::after {
+/* Papel texturizado sutil — evita o "gradiente chapado" de template. */
+.pay-card::before {
   content: '';
   position: absolute;
   inset: 0;
-  border-radius: 18px;
+  z-index: 0;
+  opacity: 0.5;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.15'/%3E%3C/svg%3E");
+  mix-blend-mode: overlay;
   pointer-events: none;
-  background-image:
-    linear-gradient(115deg, transparent 32%, rgba(255, 255, 255, 0.10) 47%, transparent 62%);
 }
+
+/* Reflexo diagonal — a "laminação". Fica acima do fundo, abaixo do conteúdo. */
+.pay-card::after {
+  content: '';
+  position: absolute;
+  inset: -30% -10%;
+  z-index: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    112deg,
+    transparent 26%,
+    rgba(255, 255, 255, 0.05) 38%,
+    rgba(255, 255, 255, 0.11) 47%,
+    rgba(255, 255, 255, 0.04) 54%,
+    transparent 66%
+  );
+}
+
+.pay-card > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Padrão de guilhochê na área central: preenche o vazio sem competir com
+   o texto, e é o tipo de acabamento que cartões premium têm. */
+.pay-card-mid {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.pay-card-guilloche {
+  width: 100%;
+  height: 100%;
+  background-image:
+    repeating-linear-gradient(
+      38deg,
+      rgba(255, 240, 245, 0.055) 0px,
+      rgba(255, 240, 245, 0.055) 1px,
+      transparent 1px,
+      transparent 7px
+    ),
+    repeating-linear-gradient(
+      -38deg,
+      rgba(255, 240, 245, 0.04) 0px,
+      rgba(255, 240, 245, 0.04) 1px,
+      transparent 1px,
+      transparent 9px
+    );
+  mask-image: linear-gradient(to bottom, transparent, #000 35%, #000 65%, transparent);
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 35%, #000 65%, transparent);
+}
+
+/* --- Topo: marca + chip --- */
 
 .pay-card-top {
   display: flex;
@@ -264,177 +397,288 @@ body {
 }
 
 .pay-card-brand {
-  font-size: 0.95rem;
+  font-family: var(--font-display);
+  font-size: 1.22rem;
   font-weight: 700;
-  letter-spacing: 0.02em;
-  line-height: 1.2;
+  letter-spacing: 0.005em;
+  line-height: 1.1;
+  color: #fff8f9;
+  text-shadow: 0 1px 2px rgba(50, 12, 26, 0.4);
 }
 
 .pay-card-brand small {
   display: block;
-  font-size: 0.62rem;
+  font-family: var(--font-body);
+  font-size: 0.56rem;
   font-weight: 500;
-  letter-spacing: 0.18em;
+  letter-spacing: 0.22em;
   text-transform: uppercase;
-  opacity: 0.72;
-  margin-top: 0.18rem;
+  color: rgba(255, 245, 247, 0.72);
+  margin-top: 0.28rem;
 }
 
+/* Chip EMV desenhado de verdade: corpo dourado, contatos em relevo,
+   sombra curta e brilho de aresta. Não é um retângulo amarelo. */
 .pay-card-chip {
+  position: relative;
   width: 40px;
   height: 30px;
-  border-radius: 7px;
-  background: linear-gradient(135deg, #f2d9a0, #c9a464 55%, #e8cd90);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35);
-  position: relative;
+  border-radius: 6.5px;
   flex-shrink: 0;
+  margin-top: 0.15rem;
+  background:
+    linear-gradient(138deg, #fdf6e2 0%, #f2dea8 16%, #dcc084 38%, #c9a35f 56%, #eed9a6 76%, #d8b878 100%);
+  /* Bisel: borda escura por dentro + aresta clara em cima = o chip "levanta"
+     da superfície do cartão em vez de parecer adesivo colado. */
+  border: 0.5px solid rgba(96, 62, 20, 0.7);
+  box-shadow:
+    0 2px 3px rgba(45, 12, 25, 0.5),
+    0 0.5px 0 rgba(255, 250, 230, 0.25),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    inset 0 -2.5px 3.5px rgba(120, 80, 28, 0.5),
+    inset 1.5px 0 2px rgba(255, 255, 255, 0.32),
+    inset -1.5px 0 2px rgba(120, 80, 28, 0.32);
 }
 
-.pay-card-chip::before,
+/* Contatos do chip: três trilhas verticais + duas horizontais, em baixo relevo. */
+.pay-card-chip::before {
+  content: '';
+  position: absolute;
+  inset: 6px 7px;
+  border-radius: 2px;
+  background-image:
+    linear-gradient(to right, transparent 31%, rgba(150, 108, 48, 0.62) 31%, rgba(150, 108, 48, 0.62) 34%, transparent 34%),
+    linear-gradient(to right, transparent 65%, rgba(150, 108, 48, 0.62) 65%, rgba(150, 108, 48, 0.62) 68%, transparent 68%),
+    linear-gradient(to bottom, transparent 46%, rgba(150, 108, 48, 0.5) 46%, rgba(150, 108, 48, 0.5) 51%, transparent 51%),
+    linear-gradient(to bottom, transparent 12%, rgba(150, 108, 48, 0.34) 12%, rgba(150, 108, 48, 0.34) 16%, transparent 16%),
+    linear-gradient(to bottom, transparent 82%, rgba(150, 108, 48, 0.34) 82%, rgba(150, 108, 48, 0.34) 86%, transparent 86%);
+}
+
+/* Brilho que corre na aresta superior do chip. */
 .pay-card-chip::after {
   content: '';
   position: absolute;
-  background: rgba(120, 88, 40, 0.55);
+  top: 0;
+  left: 12%;
+  right: 12%;
+  height: 1.5px;
+  border-radius: 2px;
+  background: linear-gradient(to right, transparent, rgba(255, 255, 255, 0.9), transparent);
 }
 
-.pay-card-chip::before {
-  left: 8px;
-  right: 8px;
-  top: 8px;
-  height: 1px;
-}
-
-.pay-card-chip::after {
-  left: 8px;
-  right: 8px;
-  top: 20px;
-  height: 1px;
-}
+/* --- Titular --- */
 
 .pay-card-name {
-  font-size: 1.02rem;
+  font-family: var(--font-body);
+  font-size: 0.9rem;
   font-weight: 600;
-  letter-spacing: 0.01em;
-  margin-top: auto;
+  letter-spacing: 0.13em;
   text-transform: uppercase;
+  color: rgba(255, 248, 249, 0.94);
+  margin-top: auto;
+  padding-top: 0.55rem;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  text-shadow: 0 1px 2px rgba(60, 20, 35, 0.45);
 }
+
+/* --- Base: número à esquerda, progresso de selos à direita --- */
 
 .pay-card-bottom {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 0.85rem;
-  margin-top: 0.85rem;
+  gap: 0.7rem;
+  margin-top: 0.5rem;
+}
+
+/* Contador discreto de ciclos, no rodapé do cartão. */
+.pay-card-cycles {
+  position: absolute;
+  left: 1.35rem;
+  bottom: 0.42rem;
+  font-size: 0.48rem;
+  font-weight: 600;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: rgba(255, 240, 244, 0.55);
 }
 
 .pay-card-number {
-  font-size: 1.18rem;
-  font-weight: 700;
+  font-size: 0.74rem;
+  font-weight: 500;
   letter-spacing: 0.14em;
   font-variant-numeric: tabular-nums;
   line-height: 1;
+  color: rgba(255, 244, 247, 0.92);
+  text-shadow: 0 1px 2px rgba(60, 20, 35, 0.4);
 }
 
 .pay-card-number small {
   display: block;
-  font-size: 0.58rem;
-  font-weight: 500;
-  letter-spacing: 0.16em;
+  font-size: 0.5rem;
+  font-weight: 600;
+  letter-spacing: 0.2em;
   text-transform: uppercase;
-  opacity: 0.68;
-  margin-bottom: 0.32rem;
+  color: rgba(255, 245, 247, 0.9);
+  margin-bottom: 0.3rem;
 }
 
-.pay-card-points {
-  text-align: right;
+/* Os cinco selos vivem AQUI, dentro do cartão, alinhados à direita da base. */
+.pay-card-stamps {
+  display: flex;
+  align-items: center;
+  gap: 0.34rem;
   flex-shrink: 0;
 }
 
-.pay-card-points strong {
-  display: block;
-  font-size: 1.5rem;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-}
+/* ---------- Selo circular ---------- */
 
-.pay-card-points span {
-  font-size: 0.62rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  opacity: 0.75;
-}
-
-/* ---------- Tira de selos ---------- */
-
-.stamp-strip {
-  margin-top: 0;
-}
-
-.stamp-row {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 0.28rem;
-}
-
-.stamp {
-  display: flex;
+.seal {
   position: relative;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  flex-shrink: 0;
+  transition:
+    background 0.25s ease,
+    border-color 0.25s ease,
+    box-shadow 0.25s ease,
+    transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
-.stamp img {
-  display: block;
-  user-select: none;
+.seal-md { width: 26px; height: 26px; }
+.seal-lg { width: 38px; height: 38px; }
+
+/* Vazio: anel claro e fundo leitoso para LER como espaço de selo.
+   Tracejado fino com opacidade baixa sumia no vinho. */
+.seal-off {
+  border: 1.5px solid rgba(255, 240, 245, 0.78);
+  background: rgba(255, 240, 245, 0.2);
+  box-shadow: inset 0 1px 2px rgba(40, 10, 22, 0.25);
 }
 
-.stamp-on {
-  animation: stamp-pop 340ms ease-out;
+.seal-off::after {
+  content: '';
+  width: 18%;
+  height: 18%;
+  border-radius: 50%;
+  background: rgba(255, 240, 245, 0.4);
 }
 
-.stamp-off img {
-  opacity: 0.62;
+/* Cheio: massa rosé com aro claro, e um brilho interno de "carimbo". */
+.seal-on {
+  border: 1.5px solid rgba(255, 232, 238, 0.9);
+  background:
+    radial-gradient(circle at 34% 30%, #ffd9e4 0%, #e88aa8 44%, #c4587b 100%);
+  box-shadow:
+    0 0 0 2.5px rgba(255, 245, 247, 0.14),
+    0 2px 6px rgba(40, 10, 22, 0.34),
+    inset 0 -1px 2px rgba(120, 30, 60, 0.5);
 }
 
-.stamp-strip-md .stamp img {
-  width: 40px;
-  height: 40px;
+/* Marca de preenchimento: pequena fatia de bolo em relevo dentro do selo. */
+.seal-on::after {
+  content: '';
+  width: 42%;
+  height: 42%;
+  background: currentColor;
+  color: #fff4f7;
+  opacity: 0.92;
+  clip-path: polygon(50% 0%, 100% 78%, 0% 78%);
+  filter: drop-shadow(0 1px 1px rgba(120, 30, 60, 0.5));
 }
 
-.stamp-strip-lg .stamp img {
-  width: 52px;
-  height: 52px;
+.seal-check {
+  animation: seal-pop 380ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
-.stamp-label {
+@keyframes seal-pop {
+  0% { transform: scale(0.5); opacity: 0.3; }
+  55% { transform: scale(1.18); }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+/* Versão grande usada fora do cartão (painel do admin), sobre fundo claro. */
+.seal-strip-light .seal-off {
+  border-color: var(--blush-300);
+  background: var(--blush-100);
+}
+
+.seal-strip-light .seal-on {
+  border-color: var(--rose);
+}
+
+.seal-strip {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.stamp-caption {
   text-align: center;
-  margin: 0.45rem 0 0;
-  font-size: 0.82rem;
+  margin: 0.55rem 0 0;
+  font-size: 0.8rem;
   color: var(--muted);
+  letter-spacing: 0.02em;
 }
 
-.stamp-label strong {
-  color: var(--cocoa);
+.stamp-caption strong {
+  color: var(--rose-deep);
+  font-size: 0.95rem;
+}
+
+/* ---------- Aviso de ciclo completo ---------- */
+
+.cycle-banner {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.8rem 0.95rem;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(135deg, #fdf0f4, #fbe4ea);
+  border: 1px solid var(--blush-300);
+  color: var(--rose-wine);
+  font-size: 0.87rem;
+  line-height: 1.45;
+  margin-bottom: 1rem;
+}
+
+.cycle-banner strong {
+  display: block;
+  font-family: var(--font-display);
   font-size: 1rem;
+  margin-bottom: 0.1rem;
 }
 
-@keyframes stamp-pop {
-  0% { transform: scale(0.55) rotate(-18deg); opacity: 0.2; }
-  60% { transform: scale(1.14) rotate(3deg); }
-  100% { transform: scale(1) rotate(0); opacity: 1; }
+.cycle-banner .badge {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--rose), var(--rose-deep));
+  color: #fff;
+  font-size: 1rem;
+  box-shadow: 0 3px 10px rgba(168, 60, 95, 0.3);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .stamp-on { animation: none; }
+  .seal-check { animation: none; }
 }
 
-@media (max-width: 420px) {
-  .pay-card { padding: 1.05rem 1.1rem; }
-  .pay-card-number { font-size: 1rem; }
-  .stamp-strip-lg .stamp img { width: 44px; height: 44px; }
-  .stamp-strip-md .stamp img { width: 34px; height: 34px; }
+@media (max-width: 400px) {
+  .pay-card { padding: 1rem 1.05rem 1.1rem; border-radius: 17px; }
+  .pay-card-brand { font-size: 0.9rem; }
+  .pay-card-brand small { font-size: 0.5rem; letter-spacing: 0.18em; }
+  .pay-card-chip { width: 36px; height: 27px; }
+  .pay-card-name { font-size: 0.74rem; letter-spacing: 0.1em; }
+  .pay-card-number { font-size: 0.8rem; letter-spacing: 0.12em; }
+  .pay-card-stamps { gap: 0.24rem; }
+  .seal-md { width: 21px; height: 21px; }
+  .seal-lg { width: 31px; height: 31px; }
 }
 
 
@@ -443,11 +687,11 @@ body {
   flex-direction: column;
   align-items: center;
   gap: 0.6rem;
-  padding: 1rem;
-  border: 1px dashed #e7d5c9;
-  border-radius: 14px;
+  padding: 1.1rem;
+  border: 1px dashed var(--blush-300);
+  border-radius: var(--radius-sm);
   margin-bottom: 1rem;
-  background: #fffdfb;
+  background: linear-gradient(180deg, #fffcfc, #fef7f8);
 }
 
 .qr-box img {

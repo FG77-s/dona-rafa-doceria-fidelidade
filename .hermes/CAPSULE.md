@@ -66,6 +66,47 @@
   `shouldOverrideUrlLoading`. Para WebView próprio, abrir em Custom Tab / navegador externo.
   Para Chrome de verdade (QR -> app Chrome) funciona direto.
 
+## 2026-12-28 (2) — Cartão formato pagamento + 5 selos fatia de bolo
+- **Formato de cartão de pagamento**: `.pay-card` com `aspect-ratio: 1.586/1`
+  (ISO/IEC 7810 ID-1, igual cartão de crédito), chip dourado, número, titular e pontos.
+  Substituiu o `.loyalty-card` pequeno no `SuccessView`. Constante em `src/styles.css`.
+- **Selos em fatia de bolo**: `public/wallet/stamp-{filled,empty}-{64,128,256}.png`
+  gerados com PIL (paleta do cartão: corpo `#7B3F1D`, crosta `#E0A458`, recheio `#D96C8A`,
+  cereja `#AA283E`). Composição: arco superior + crosta em faixa + recheio rosa + cereja
+  com sombra de contato (GaussianBlur). Vazado = preenchimento 13% + contorno branco 3%.
+- **Componente** `src/components/StampStrip.tsx` — reutilizado no cadastro e no admin.
+- **Migration 007** `20261228000007_card_stamps.sql`:
+  `loyalty_cards.stamps` (0..4, CHECK `stamps < 5`), `cycles_completed`, `last_stamp_at`;
+  RPC `wallet_stamp_card(uuid)` avança o selo e **fecha o ciclo no 5º** (volta a 0,
+  incrementa `cycles_completed`); RPC `wallet_card_state(uuid)`. Ambas `service_role` only.
+- **Migration 008** `register_customer` agora devolve `customer_name`, `stamps`,
+  `stamps_required` (contrato só ADITIVO, retrocompatível).
+- **Edge Function `stamp-card`** (nova): exige JWT de admin (`rpc('is_admin')`),
+  chama `wallet_stamp_card`, obtém OAuth token da service account
+  (`urn:ietf:params:oauth:grant-type:jwt-bearer`), faz **PATCH** em
+  `loyaltyObject/<issuer>.loyalty-object-<card_id>?updateMask=...` com os 5
+  `imageModulesData` + `loyaltyPoints` + `barcode`. 404 = cartão ainda não
+  salvo na Wallet (não é erro).
+- **`issue-card`**: `buildGooglePayload(..., stamps, cyclesCompleted)` monta
+  `loyaltyPoints {label:'Selos', balance:'N/5'}`, 4 `textModulesData`
+  (titular/cartão/selos/pontos), 5 `imageModulesData` (selos), QR do cartão
+  embaixo. Consulta `customers(..., loyalty_cards(stamps, cycles_completed))` num só round-trip.
+- **AdminPage**: após `registerPurchase` chama `stampCard({qrToken})`; card de
+  resultado mostra `StampStrip` + estado da Wallet; `cycle_closed` → "Ciclo completo!
+  Entregue o prêmio".
+- **PITFALL CRÍTICO**: o Google valida a URL das `imageModulesData` na hora do
+  CREATE/PATCH. Se o PNG ainda não estiver publicado, retorna
+  `400 Could not load image. Invalid image URL`. Os selos só passaram a valer
+  depois do deploy da Vercel. **Publicar os assets antes de emitir cartão.**
+- **PITFALL**: SPA da Vercel devolve `index.html` (200) em `/wallet/*.png` inexistente —
+  checar `content-type: image/png`, não o status.
+- **Verificado em produção**: cadastro devolve `stamps:0`; objeto criado no Google
+  com 5 selos (`2/5`); PATCH `2/5` → `3/5` **200**; GET de volta confirmou
+  `stamp-1..3 = filled`, `stamp-4..5 = empty`. Ciclo testado: 5ª marcação →
+  `cycle_closed: true`, `stamps: 0`, `cycles_completed: 1`.
+- commit `c611e93`; asset `index-CLb7XyAl.js`; `issue-card` 71 kB, `stamp-card` 69 kB.
+- Clientes "Ryan B" (DR-DU5D-EYGY) e "Marina Alves" (DR-27WC-M4KA) **apagados a pedido do usuário** (eram testes dele). FK de `loyalty_cards`/`purchases`/`redemptions` → `customers` é `ON DELETE RESTRICT`; a ordem de exclusão é cartões → customers. Base ficou vazia, sem órfãos.
+
 ## Pendências reais
 - Bucket/URL de assets OK; nada pendente de imagem.
 - Cartão só aparece para usuários de teste enquanto a classe estiver `UNDER_REVIEW`; já está `approved`.

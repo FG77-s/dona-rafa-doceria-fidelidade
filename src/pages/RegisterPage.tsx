@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
+import { Link } from 'react-router-dom';
 import {
   ApiError,
   issueWalletPass,
   registerCustomer,
   type RegisteredCard,
 } from '../lib/api';
-import StampStrip from '../components/StampStrip';
+import AppBackdrop from '../components/AppBackdrop';
+import LoyaltyCard from '../components/LoyaltyCard';
 import { supabaseConfigured } from '../lib/supabase';
 import {
   maskCep,
@@ -83,11 +85,14 @@ export default function RegisterPage() {
     );
 
   return (
-    <div className="page">
+    <>
+      <AppBackdrop />
+      <div className="page">
       <div className="shell">
         <div className="brand">
-          <h1>Dona Rafa Doceria</h1>
-          <p>Seu cartão de fidelidade digital</p>
+          <span className="eyebrow">Dona Rafa</span>
+          <h1>Seu cartão de fidelidade</h1>
+          <p>Cinco selos. Um prêmio. Feito com carinho.</p>
         </div>
 
         <form className="card" onSubmit={handleSubmit} noValidate>
@@ -202,7 +207,8 @@ export default function RegisterPage() {
           <a href="#/admin">Área do administrador</a>
         </div>
       </div>
-    </div>
+      </div>
+    </>
   );
 }
 
@@ -274,104 +280,96 @@ function SuccessView({ card, onNew }: { card: RegisteredCard; onNew: () => void 
   }
 
   return (
-    <div className="page">
-      <div className="shell">
-        <div className="brand">
-          <h1>Dona Rafa Doceria</h1>
-          <p>Cadastro concluído!</p>
-        </div>
-
-        {/* Cartão no formato de cartão de pagamento — mesma proporção dos
-            cartões de crédito (ISO/IEC 7810 ID-1), com chip e número. */}
-        <div className="pay-card">
-          <div className="pay-card-top">
-            <div className="pay-card-brand">
-              Dona Rafa Doceria
-              <small>Cartão fidelidade</small>
-            </div>
-            <div className="pay-card-chip" aria-hidden="true" />
+    <>
+      <AppBackdrop />
+      <div className="page">
+        <div className="shell">
+          <div className="brand">
+            <span className="eyebrow">Bem-vindo</span>
+            <h1>Dona Rafa Doceria</h1>
+            <p>Cadastro concluído</p>
           </div>
 
-          <div className="pay-card-name">{card.customer_name || 'Cliente'}</div>
+          {/* O cartão carrega os cinco selos dentro dele — mesma linguagem
+              visual da Google Wallet e da página /#/c/<token>. */}
+          <LoyaltyCard
+            customerName={card.customer_name}
+            cardNumber={card.card_number}
+            stamps={card.stamps ?? 0}
+            required={5}
+            animate
+          />
 
-          <div className="pay-card-bottom">
-            <div className="pay-card-number">
-              <small>Número do cartão</small>
-              {card.card_number}
-            </div>
-            <div className="pay-card-points">
-              <strong>{card.points_balance}</strong>
-              <span>pontos</span>
-            </div>
-          </div>
-        </div>
-
-        <div className="card">
-          <h2>Seus selos</h2>
-          <p className="sub">
-            A cada compra o caixa marca um selo. Com 5, o prêmio é seu — e o cartão recomeça.
+          <p className="stamp-caption">
+            <strong>{card.stamps ?? 0} de 5</strong> selos · a cada compra o caixa marca um
           </p>
 
-          <StampStrip stamps={card.stamps ?? 0} required={5} size="lg" />
-        </div>
+          <div className="card">
+            <h2>Adicione à Google Wallet</h2>
+            <p className="sub">
+              Seu cartão fica salvo no celular. No caixa, basta abrir a Wallet e mostrar o código.
+            </p>
 
-        <div className="card">
-          <h2>Adicione à Google Wallet</h2>
-          <p className="sub">
-            Seu cartão fica salvo no celular. No caixa, basta abrir a Wallet e mostrar o código.
-          </p>
+            {wallet.phase === 'issuing' && <p className="muted">Preparando seu cartão…</p>}
 
-          {wallet.phase === 'issuing' && <p className="muted">Preparando seu cartão…</p>}
-
-          {wallet.phase === 'ready' && (
-            <>
-              <button className="btn" type="button" onClick={addToWallet}>
-                Adicionar à Google Wallet
-              </button>
-              <button
-                className="btn ghost"
-                type="button"
-                onClick={() => window.open(wallet.saveUrl, '_blank', 'noopener')}
-                style={{ marginTop: '0.5rem' }}
-              >
-                Abrir em outra aba
-              </button>
-            </>
-          )}
-
-          {wallet.phase === 'unavailable' && (
-            <>
-              <div className="alert" role="alert">
-                {wallet.message}
-              </div>
-              <p className="muted">
-                Guarde o QR Code abaixo — ele acumula selos no caixa mesmo sem a Wallet.
-              </p>
-            </>
-          )}
-
-          {/* QR do cartão logo abaixo dos selos, como pedido. */}
-          <h2 style={{ marginTop: '1.5rem' }}>Seu QR Code</h2>
-          <p className="sub">Mostre este código no caixa para ganhar o selo da compra.</p>
-
-          <div className="qr-box">
-            {qr ? (
-              <img src={qr} alt={`QR Code do cartão ${card.card_number}`} />
-            ) : (
-              <p className="muted">Gerando QR Code…</p>
+            {wallet.phase === 'ready' && (
+              <>
+                <button className="btn" type="button" onClick={addToWallet}>
+                  Adicionar à Google Wallet
+                </button>
+                <button
+                  className="btn ghost"
+                  type="button"
+                  onClick={() => window.open(wallet.saveUrl, '_blank', 'noopener')}
+                  style={{ marginTop: '0.5rem' }}
+                >
+                  Abrir em outra aba
+                </button>
+              </>
             )}
-            <small>{card.qr_token}</small>
+
+            {wallet.phase === 'unavailable' && (
+              <>
+                <div className="alert" role="alert">
+                  {wallet.message}
+                </div>
+                <p className="muted">
+                  Guarde o QR Code abaixo e o link do seu cartão — os selos funcionam no caixa
+                  mesmo sem a Wallet.
+                </p>
+              </>
+            )}
+
+            <h2 style={{ marginTop: '1.5rem' }}>Seu QR code</h2>
+            <p className="sub">Mostre este código no caixa para ganhar o selo da compra.</p>
+
+            <div className="qr-box">
+              {qr ? (
+                <img src={qr} alt={`QR code do cartão ${card.card_number}`} />
+              ) : (
+                <p className="muted">Gerando QR code…</p>
+              )}
+            </div>
+
+            <p className="muted" style={{ marginTop: '1rem' }}>
+              Guarde este código. Ele é pessoal e intransferível.
+            </p>
+
+            <Link className="btn" to={`/c/${card.qr_token}`} style={{ marginTop: '0.75rem' }}>
+              Abrir meu cartão
+            </Link>
+
+            <button
+              className="btn ghost"
+              type="button"
+              onClick={onNew}
+              style={{ marginTop: '0.5rem' }}
+            >
+              Fazer outro cadastro
+            </button>
           </div>
-
-          <p className="muted" style={{ marginTop: '1rem' }}>
-            Guarde este código. Ele é pessoal e intransferível.
-          </p>
-
-          <button className="btn ghost" type="button" onClick={onNew} style={{ marginTop: '0.75rem' }}>
-            Fazer outro cadastro
-          </button>
         </div>
       </div>
-    </div>
+    </>
   );
 }

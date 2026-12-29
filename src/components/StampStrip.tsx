@@ -1,59 +1,57 @@
 /**
- * Tira de selos do cartão fidelidade.
+ * Cinco espaços circulares do cartão fidelidade.
  *
- * Cinco fatias de bolo na paleta do cartão: cheias quando o selo foi marcado,
- * vazadas quando ainda falta. É a mesma linguagem visual que aparece na Google
- * Wallet, para o cliente reconhecer o cartão nas duas telas.
+ * Puro estado: recebe o número de selos que vem do banco e desenha aceso/apagado.
+ * Não calcula progresso nem guarda nada — a verdade é `loyalty_cards.stamps`.
  */
 
 type StampStripProps = {
   stamps: number;
   required?: number;
   size?: 'md' | 'lg';
-  showLabel?: boolean;
+  /** Fundo claro (painel do admin) em vez do vinho do cartão. */
+  onLight?: boolean;
+  /** Anima os selos recém-marcados, em cascata. */
+  animate?: boolean;
+  className?: string;
 };
 
 export default function StampStrip({
   stamps,
   required = 5,
   size = 'md',
-  showLabel = true,
+  onLight = false,
+  animate = false,
+  className = '',
 }: StampStripProps) {
-  const safeStamps = Math.max(0, Math.min(stamps, required));
+  const total = Math.max(0, Math.floor(required));
+  const filled = Math.min(Math.max(0, Math.floor(stamps || 0)), total);
 
   return (
-    <div className={`stamp-strip stamp-strip-${size}`}>
-      <div
-        className="stamp-row"
-        role="img"
-        aria-label={`${safeStamps} de ${required} selos marcados`}
-      >
-        {Array.from({ length: required }, (_, i) => {
-          const filled = i < safeStamps;
-          return (
-            <span
-              key={i}
-              className={`stamp ${filled ? 'stamp-on' : 'stamp-off'}`}
-              data-index={i + 1}
-            >
-              <img
-                src={`/wallet/${filled ? 'stamp-filled' : 'stamp-empty'}-128.png`}
-                alt={filled ? `Selo ${i + 1} marcado` : `Selo ${i + 1} vazio`}
-                width={size === 'lg' ? 56 : 40}
-                height={size === 'lg' ? 56 : 40}
-                draggable={false}
-              />
-            </span>
-          );
-        })}
-      </div>
-
-      {showLabel && (
-        <p className="stamp-label">
-          <strong>{safeStamps}</strong>
-          <span> de {required} selos</span>
-        </p>
-      )}
+    <div
+      className={['seal-strip', onLight ? 'seal-strip-light' : '', className]
+        .filter(Boolean)
+        .join(' ')}
+      role="img"
+      aria-label={`${filled} de ${total} selos marcados`}
+    >
+      {Array.from({ length: total }, (_, i) => {
+        const on = i < filled;
+        return (
+          <span
+            key={i}
+            className={[
+              'seal',
+              size === 'lg' ? 'seal-lg' : 'seal-md',
+              on ? 'seal-on' : 'seal-off',
+              on && animate ? 'seal-check' : '',
+            ]
+              .filter(Boolean)
+              .join(' ')}
+            style={on && animate ? { animationDelay: `${i * 70}ms` } : undefined}
+          />
+        );
+      })}
     </div>
   );
 }
