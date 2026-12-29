@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { signInAdmin } from '../lib/auth';
 import { navigate } from '../lib/router';
+import InstallButton from '../components/InstallButton';
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
@@ -69,6 +70,7 @@ export default function LoginPage() {
 
         <div className="top-links center">
           <a href="/">Voltar ao cadastro de cliente</a>
+          <InstallButton />
         </div>
       </div>
     </div>

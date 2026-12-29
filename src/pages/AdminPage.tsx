@@ -19,6 +19,7 @@ import {
 import { navigate } from '../lib/router';
 import QrScanner from '../components/QrScanner';
 import StampStrip from '../components/StampStrip';
+import InstallButton from '../components/InstallButton';
 
 const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -63,21 +64,8 @@ export default function AdminPage() {
   }
 
   async function handleLogin() {
-    const email = window.prompt('E-mail do administrador:');
-    const password = window.prompt('Senha do administrador:');
-    if (!email || !password) return;
-    const { signInAdmin } = await import('../lib/auth');
-    try {
-      await signInAdmin(email, password);
-      setAuthed(true);
-      try {
-        setRewards(await fetchActiveRewards());
-      } catch {
-        // recompensas opcionais
-      }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Falha no login.');
-    }
+    // Login real acontece na /login (form com e-mail/senha). Volta com sessão ativa.
+    navigate('/login');
   }
 
   async function handleLogout() {
@@ -252,6 +240,7 @@ export default function AdminPage() {
             Sair
           </button>
           <a href="/">Voltar ao cadastro de cliente</a>
+          <InstallButton />
         </div>
 
         {error && (

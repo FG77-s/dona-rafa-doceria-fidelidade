@@ -291,6 +291,28 @@ body {
   margin-bottom: 1rem;
 }
 
+/* Instruções de instalação do PWA (fallback quando o navegador não oferece o prompt) */
+.install-help {
+  flex-basis: 100%;
+  width: 100%;
+  margin-top: 0.6rem;
+  background: var(--blush-100);
+  border: 1px solid var(--blush-300);
+  color: var(--cocoa);
+  padding: 0.75rem 0.9rem;
+  border-radius: 10px;
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+.install-help p {
+  margin: 0;
+}
+
+.install-help strong {
+  color: var(--rose-wine);
+}
+
 
 /* ==========================================================================
    Cartão fidelidade — acabamento de cartão de pagamento premium
@@ -734,6 +756,8 @@ body {
 
 .top-links {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: center;
   gap: 1rem;
   margin-top: 1.25rem;
